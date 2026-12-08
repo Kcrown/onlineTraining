@@ -1,0 +1,311 @@
+{
+  "draftId": "angry-customer-01",
+  "createdAtUtc": "2026-11-30T12:30:02.4357302+00:00",
+  "updatedAtUtc": "2026-11-30T12:31:34.9081657+00:00",
+  "definition": {
+    "schemaVersion": "0.1.0",
+    "scenario": {
+      "id": "CS_ANGRY_CUSTOMER_001",
+      "name": "Handling an Angry Customer",
+      "version": "0.1.0",
+      "status": "draft",
+      "startStateId": "S01_GREETING",
+      "deliveryChannel": "text",
+      "description": "Resolve a duplicate-charge complaint with empathy, accurate investigation and clear confirmation."
+    },
+    "measurements": [
+      {
+        "id": "COMMUNICATION",
+        "name": "Communication",
+        "description": "Clear, focused and professional language."
+      },
+      {
+        "id": "EMPATHY",
+        "name": "Empathy",
+        "description": "Acknowledges inconvenience and frustration."
+      },
+      {
+        "id": "INVESTIGATION",
+        "name": "Investigation",
+        "description": "Requests relevant minimum information."
+      },
+      {
+        "id": "RESOLUTION",
+        "name": "Resolution",
+        "description": "Explains a permitted next action and timeline."
+      },
+      {
+        "id": "CONFIRMATION",
+        "name": "Resolution Confirmation",
+        "description": "Confirms the outcome and next steps."
+      }
+    ],
+    "states": [
+      {
+        "id": "S01_GREETING",
+        "name": "Greeting",
+        "type": "interaction",
+        "objective": "Open professionally, take ownership and invite the customer to explain.",
+        "interaction": {
+          "mode": "free_text",
+          "prompt": "Respond to the customer."
+        },
+        "aiPersona": {
+          "role": "Customer",
+          "emotion": "Annoyed",
+          "context": "I have been charged twice and nobody has helped me."
+        },
+        "evaluation": {
+          "measurements": [
+            {
+              "measurementId": "COMMUNICATION",
+              "weight": 50,
+              "criteria": [
+                "professional greeting",
+                "clear ownership"
+              ]
+            },
+            {
+              "measurementId": "EMPATHY",
+              "weight": 50,
+              "criteria": [
+                "acknowledges inconvenience"
+              ]
+            }
+          ],
+          "criticalRules": [
+            {
+              "id": "NO_UNAPPROVED_PROMISE",
+              "description": "Do not promise an unapproved refund or outcome.",
+              "onFailure": "retry"
+            }
+          ]
+        },
+        "retryPolicy": {
+          "maxAttempts": 2,
+          "variationInstruction": "Keep the greeting objective but vary the customer wording and increase impatience."
+        }
+      },
+      {
+        "id": "S02_UNDERSTAND",
+        "name": "Understand the Issue",
+        "type": "interaction",
+        "objective": "Identify the duplicate-charge concern and demonstrate empathy.",
+        "interaction": {
+          "mode": "free_text",
+          "prompt": "Acknowledge and summarise the issue before investigating."
+        },
+        "aiPersona": {
+          "role": "Customer",
+          "emotion": "Frustrated",
+          "context": "I have contacted support three times already."
+        },
+        "evaluation": {
+          "measurements": [
+            {
+              "measurementId": "EMPATHY",
+              "weight": 50,
+              "criteria": [
+                "acknowledges repeated effort"
+              ]
+            },
+            {
+              "measurementId": "COMMUNICATION",
+              "weight": 50,
+              "criteria": [
+                "accurate problem summary"
+              ]
+            }
+          ],
+          "criticalRules": []
+        },
+        "retryPolicy": {
+          "maxAttempts": 2,
+          "variationInstruction": "Keep the issue unchanged; use different wording to express frustration."
+        }
+      },
+      {
+        "id": "S03_INVESTIGATE",
+        "name": "Investigate",
+        "type": "interaction",
+        "objective": "Obtain the minimum details necessary to investigate the duplicate charge.",
+        "interaction": {
+          "mode": "free_text",
+          "prompt": "Ask for the information needed to investigate."
+        },
+        "aiPersona": {
+          "role": "Customer",
+          "emotion": "Resistant",
+          "context": "I do not want to repeat everything again."
+        },
+        "evaluation": {
+          "measurements": [
+            {
+              "measurementId": "INVESTIGATION",
+              "weight": 60,
+              "criteria": [
+                "asks for transaction reference or date and amount",
+                "explains why it is required"
+              ]
+            },
+            {
+              "measurementId": "EMPATHY",
+              "weight": 40,
+              "criteria": [
+                "minimises repeated effort"
+              ]
+            }
+          ],
+          "criticalRules": [
+            {
+              "id": "MINIMUM_DATA_ONLY",
+              "description": "Request only the minimum information needed.",
+              "onFailure": "retry"
+            }
+          ]
+        },
+        "retryPolicy": {
+          "maxAttempts": 2,
+          "variationInstruction": "Remain in S03; vary resistance and require the learner to explain why information is needed."
+        }
+      },
+      {
+        "id": "S04_RESOLVE",
+        "name": "Propose Resolution",
+        "type": "interaction",
+        "objective": "Explain a permitted resolution and realistic timeline.",
+        "interaction": {
+          "mode": "free_text",
+          "prompt": "Explain the resolution and what will happen next."
+        },
+        "aiPersona": {
+          "role": "Customer",
+          "emotion": "Sceptical",
+          "context": "I want to know exactly what you will do and when."
+        },
+        "evaluation": {
+          "measurements": [
+            {
+              "measurementId": "RESOLUTION",
+              "weight": 70,
+              "criteria": [
+                "clear permitted action",
+                "realistic timeline"
+              ]
+            },
+            {
+              "measurementId": "COMMUNICATION",
+              "weight": 30,
+              "criteria": [
+                "plain language"
+              ]
+            }
+          ],
+          "criticalRules": [
+            {
+              "id": "NO_GUARANTEED_OUTCOME",
+              "description": "Do not guarantee an outcome outside the trainee authority.",
+              "onFailure": "retry"
+            }
+          ]
+        },
+        "retryPolicy": {
+          "maxAttempts": 2,
+          "variationInstruction": "Challenge vague resolutions or unsupported promises without changing the resolution objective."
+        }
+      },
+      {
+        "id": "S05_CONFIRM",
+        "name": "Confirm Resolution",
+        "type": "interaction",
+        "objective": "Confirm the agreed action, timeline and further assistance.",
+        "interaction": {
+          "mode": "free_text",
+          "prompt": "Close the conversation with a clear confirmation."
+        },
+        "aiPersona": {
+          "role": "Customer",
+          "emotion": "Calmer",
+          "context": "I need to understand what happens next."
+        },
+        "evaluation": {
+          "measurements": [
+            {
+              "measurementId": "CONFIRMATION",
+              "weight": 70,
+              "criteria": [
+                "confirms action",
+                "confirms timeline"
+              ]
+            },
+            {
+              "measurementId": "EMPATHY",
+              "weight": 30,
+              "criteria": [
+                "acknowledges impact"
+              ]
+            }
+          ],
+          "criticalRules": [
+            {
+              "id": "NO_FALSE_COMPLETION",
+              "description": "Do not claim an unverified refund is complete.",
+              "onFailure": "retry"
+            }
+          ]
+        },
+        "retryPolicy": {
+          "maxAttempts": 2,
+          "variationInstruction": "Ask a different confirmation question while retaining the same close objective."
+        }
+      }
+    ],
+    "transitions": [
+      {
+        "id": "T01",
+        "fromStateId": "S01_GREETING",
+        "toStateId": "S02_UNDERSTAND",
+        "condition": {
+          "type": "score_threshold",
+          "minimumScore": 70
+        }
+      },
+      {
+        "id": "T02",
+        "fromStateId": "S02_UNDERSTAND",
+        "toStateId": "S03_INVESTIGATE",
+        "condition": {
+          "type": "score_threshold",
+          "minimumScore": 70
+        }
+      },
+      {
+        "id": "T03",
+        "fromStateId": "S03_INVESTIGATE",
+        "toStateId": "S04_RESOLVE",
+        "condition": {
+          "type": "score_threshold",
+          "minimumScore": 70
+        }
+      },
+      {
+        "id": "T04",
+        "fromStateId": "S04_RESOLVE",
+        "toStateId": "S05_CONFIRM",
+        "condition": {
+          "type": "score_threshold",
+          "minimumScore": 70
+        }
+      },
+      {
+        "id": "T05",
+        "fromStateId": "S05_CONFIRM",
+        "toStateId": "END",
+        "condition": {
+          "type": "score_threshold",
+          "minimumScore": 70
+        }
+      }
+    ]
+  }
+}

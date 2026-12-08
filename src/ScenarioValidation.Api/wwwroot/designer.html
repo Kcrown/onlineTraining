@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenario Training | Expert Designer</title>
+  <link rel="stylesheet" href="/designer.css">
+</head>
+<body>
+  <main class="designer-shell">
+    <header class="topbar">
+      <div><p class="eyebrow">AI Scenario Training</p><h1>Scenario Designer</h1></div>
+      <nav><a href="/">Trainee runtime</a><a href="/trainer.html">Trainer dashboard</a><span id="draft-state" class="state-label">No draft loaded</span></nav>
+    </header>
+
+    <aside class="control-panel">
+      <h2>Draft controls</h2>
+      <label>Draft ID<input id="draft-id" value="angry-customer-v1" autocomplete="off"></label>
+      <div class="button-stack">
+        <button id="load-template" type="button">Load reference template</button>
+        <button id="create-draft" type="button">Create draft</button>
+        <button id="load-draft" type="button">Load draft</button>
+        <button id="save-draft" type="button" class="secondary">Save changes</button>
+      </div>
+      <hr>
+      <div class="button-stack">
+        <button id="validate-draft" type="button" class="secondary">Validate draft</button>
+        <button id="preview-draft" type="button" class="secondary">Preview start state</button>
+        <button id="publish-draft" type="button" class="publish">Publish version</button>
+      </div>
+      <p id="action-message" class="helper" role="status">Load the reference template to begin.</p>
+
+      <section aria-labelledby="validation-heading"><h3 id="validation-heading">Validation</h3><ul id="validation-list" class="validation-list"><li>No validation results yet.</li></ul></section>
+    </aside>
+
+    <section class="workspace">
+      <section class="graph-section" aria-labelledby="graph-heading">
+        <div class="section-header"><div><p class="eyebrow">Visual workflow</p><h2 id="graph-heading">Scenario map</h2></div><span id="graph-summary">No states loaded</span></div>
+        <div id="graph" class="graph" aria-live="polite"><p class="placeholder">Your state graph will appear here.</p></div>
+      </section>
+
+      <section class="detail-grid">
+        <section class="editor-section" aria-labelledby="editor-heading">
+          <div class="section-header"><div><p class="eyebrow">Source of truth</p><h2 id="editor-heading">Scenario definition</h2></div><span>Editable JSON</span></div>
+          <label class="sr-only" for="definition">Scenario JSON definition</label>
+          <textarea id="definition" spellcheck="false" placeholder="Load a template or paste a scenario JSON definition."></textarea>
+        </section>
+        <section class="preview-section" aria-labelledby="preview-heading">
+          <p class="eyebrow">State inspector</p><h2 id="preview-heading">Preview</h2>
+          <div id="preview" class="preview-card"><p>Select a state card, or use Preview start state.</p></div>
+        </section>
+      </section>
+    </section>
+  </main>
+  <script src="/portal-routing.js"></script>
+  <script src="/designer.js"></script>
+</body>
+</html>

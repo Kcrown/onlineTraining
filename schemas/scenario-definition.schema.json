@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://online-training.local/schemas/scenario-definition-0.1.0.json",
+  "title": "Scenario Definition",
+  "description": "Versioned contract shared by the visual designer and training runtime.",
+  "type": "object",
+  "required": ["schemaVersion", "scenario", "measurements", "states", "transitions"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": "0.1.0" },
+    "scenario": { "$ref": "#/$defs/scenario" },
+    "measurements": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/measurement" } },
+    "states": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/state" } },
+    "transitions": { "type": "array", "items": { "$ref": "#/$defs/transition" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9_-]{1,63}$" },
+    "scenario": {
+      "type": "object",
+      "required": ["id", "name", "version", "status", "startStateId", "deliveryChannel"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 3 },
+        "version": { "type": "string", "pattern": "^0\\.[0-9]+\\.[0-9]+$" },
+        "status": { "enum": ["draft", "published", "retired"] },
+        "startStateId": { "$ref": "#/$defs/id" },
+        "deliveryChannel": { "enum": ["text"] },
+        "description": { "type": "string" }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "required": ["id", "name", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "state": {
+      "type": "object",
+      "required": ["id", "name", "type", "interaction", "objective", "aiPersona", "evaluation"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "type": { "enum": ["interaction", "end"] },
+        "objective": { "type": "string" },
+        "interaction": { "$ref": "#/$defs/interaction" },
+        "aiPersona": { "$ref": "#/$defs/persona" },
+        "evaluation": { "$ref": "#/$defs/evaluation" },
+        "retryPolicy": { "$ref": "#/$defs/retryPolicy" }
+      }
+    },
+    "interaction": {
+      "type": "object",
+      "required": ["mode", "prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "enum": ["free_text", "single_choice", "multi_choice"] },
+        "prompt": { "type": "string" },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/option" }
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "required": ["id", "text"],
+      "additionalProperties": false,
+      "properties": { "id": { "$ref": "#/$defs/id" }, "text": { "type": "string" } }
+    },
+    "persona": {
+      "type": "object",
+      "required": ["role", "emotion", "context"],
+      "additionalProperties": false,
+      "properties": {
+        "role": { "type": "string" },
+        "emotion": { "type": "string" },
+        "context": { "type": "string" }
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "required": ["measurements", "criticalRules"],
+      "additionalProperties": false,
+      "properties": {
+        "measurements": { "type": "array", "items": { "$ref": "#/$defs/weightedMeasurement" } },
+        "criticalRules": { "type": "array", "items": { "$ref": "#/$defs/criticalRule" } }
+      }
+    },
+    "weightedMeasurement": {
+      "type": "object",
+      "required": ["measurementId", "weight", "criteria"],
+      "additionalProperties": false,
+      "properties": {
+        "measurementId": { "$ref": "#/$defs/id" },
+        "weight": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "criteria": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+    "criticalRule": {
+      "type": "object",
+      "required": ["id", "description", "onFailure"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "description": { "type": "string" },
+        "onFailure": { "enum": ["retry", "block_progress"] }
+      }
+    },
+    "retryPolicy": {
+      "type": "object",
+      "required": ["maxAttempts", "variationInstruction"],
+      "additionalProperties": false,
+      "properties": {
+        "maxAttempts": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "variationInstruction": { "type": "string" }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "required": ["id", "fromStateId", "toStateId", "condition"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "fromStateId": { "$ref": "#/$defs/id" },
+        "toStateId": { "$ref": "#/$defs/id" },
+        "condition": { "$ref": "#/$defs/condition" }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["score_threshold", "critical_rule_failure", "always"] },
+        "minimumScore": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "ruleId": { "$ref": "#/$defs/id" }
+      }
+    }
+  }
+}

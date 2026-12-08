@@ -1,0 +1,94 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScenarioValidation.Api", "src\ScenarioValidation.Api\ScenarioValidation.Api.csproj", "{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScenarioValidation.Tests", "tests\ScenarioValidation.Tests\ScenarioValidation.Tests.csproj", "{F9A0F080-1562-4BD1-8843-6A557163C56F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documentation", "Documentation", "{A43B58E2-8B11-4C98-AFB6-035A90C3D143}"
+	ProjectSection(SolutionItems) = preProject
+		docs\AI Scenario Training Platform Concept.docx = docs\AI Scenario Training Platform Concept.docx
+		docs\AI Scenario Training Platform Concept-details.docx = docs\AI Scenario Training Platform Concept-details.docx
+		docs\AI Scenario Training Platform Conversation Archive.docx = docs\AI Scenario Training Platform Conversation Archive.docx
+
+		docs\AI Scenario Training Platform Delivery Roadmap.docx = docs\AI Scenario Training Platform Delivery Roadmap.docx
+
+		docs\AI Scenario Training Platform Delivery Roadmap Updated.docx = docs\AI Scenario Training Platform Delivery Roadmap Updated.docx
+		docs\Scenario Retry and Interaction Design Notes.docx = docs\Scenario Retry and Interaction Design Notes.docx
+		docs\delivery-roadmap.md = docs\delivery-roadmap.md
+		docs\scenario-definition-v0.1.md = docs\scenario-definition-v0.1.md
+		docs\scenario-test-cases-v0.1.md = docs\scenario-test-cases-v0.1.md
+		docs\technical-schema-v0.1.md = docs\technical-schema-v0.1.md
+		docs\_assets\architecture.png = docs\_assets\architecture.png
+		docs\_assets\learning_loop.png = docs\_assets\learning_loop.png
+		docs\_assets\scenario_flow.png = docs\_assets\scenario_flow.png
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Scenario Assets", "Scenario Assets", "{CE89D3B6-51EA-4DC8-8743-2E7324C35D46}"
+	ProjectSection(SolutionItems) = preProject
+		scenarios\handling-angry-customer.v0.1.json = scenarios\handling-angry-customer.v0.1.json
+		schemas\scenario-definition.schema.json = schemas\scenario-definition.schema.json
+		calibration\angry-customer.v0.1.json = calibration\angry-customer.v0.1.json
+		openapi\scenario-validation.openapi.yaml = openapi\scenario-validation.openapi.yaml
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Document Generators", "Document Generators", "{19C1B7D3-75B9-4AB1-BEBB-9E8143952C81}"
+	ProjectSection(SolutionItems) = preProject
+		build_concept_doc.py = build_concept_doc.py
+		build_full_archive.py = build_full_archive.py
+
+		build_delivery_roadmap_doc.py = build_delivery_roadmap_doc.py
+		build_retry_interaction_note.py = build_retry_interaction_note.py
+		build_implementation_improvement_plan.py = build_implementation_improvement_plan.py
+		README.md = README.md
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
+		Release|Any CPU = Release|Any CPU
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Debug|x64.Build.0 = Debug|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Debug|x86.Build.0 = Debug|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Release|x64.ActiveCfg = Release|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Release|x64.Build.0 = Release|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Release|x86.ActiveCfg = Release|Any CPU
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A}.Release|x86.Build.0 = Release|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Debug|x64.Build.0 = Debug|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Debug|x86.Build.0 = Debug|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Release|x64.ActiveCfg = Release|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Release|x64.Build.0 = Release|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Release|x86.ActiveCfg = Release|Any CPU
+		{F9A0F080-1562-4BD1-8843-6A557163C56F}.Release|x86.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{CC4797F7-2E8C-4B06-BEDA-F216085F1F0A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{F9A0F080-1562-4BD1-8843-6A557163C56F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+	EndGlobalSection
+EndGlobal

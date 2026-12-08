@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scenario Training | Reports</title><link rel="stylesheet" href="/reports.css"></head>
+<body>
+  <main class="report-shell">
+    <header class="topbar"><div><p class="eyebrow">AI Scenario Training</p><h1>Reporting and Competency Analytics</h1></div><nav><a href="/trainer.html">Trainer dashboard</a><a href="/designer.html">Scenario designer</a></nav></header>
+    <div class="report-actions"><p id="report-message" role="status">Loading report data...</p><button id="refresh" type="button">Refresh report</button></div>
+    <section class="metric-grid" aria-label="Overview metrics"><article><span>Total sessions</span><strong id="total">0</strong></article><article><span>Completion rate</span><strong id="completion">0%</strong></article><article><span>Average latest score</span><strong id="average">—</strong></article><article class="attention"><span>Needs review</span><strong id="needs-review">0</strong></article></section>
+    <section class="report-grid">
+      <section class="panel"><div class="panel-title"><div><p class="eyebrow">Assessment evidence</p><h2>Competency performance</h2></div><span>Met evidence rate</span></div><div id="competencies" class="bars"><p class="empty">No assessment evidence is available yet.</p></div></section>
+      <section class="panel"><div class="panel-title"><div><p class="eyebrow">Scenario view</p><h2>Scenario performance</h2></div></div><div class="table-wrap"><table><thead><tr><th>Scenario</th><th>Sessions</th><th>Completed</th><th>Review</th><th>Avg score</th></tr></thead><tbody id="scenarios"></tbody></table></div></section>
+      <section class="panel full"><div class="panel-title"><div><p class="eyebrow">Trainee view</p><h2>Trainee trend summary</h2></div><span>Current aggregate view</span></div><div class="table-wrap"><table><thead><tr><th>Trainee</th><th>Sessions</th><th>Completed</th><th>Needs review</th><th>Reviewed</th><th>Avg latest score</th></tr></thead><tbody id="trainees"></tbody></table></div></section>
+    </section>
+  </main>
+  <script src="/portal-routing.js"></script>
+  <script src="/reports.js"></script>
+</body>
+</html>

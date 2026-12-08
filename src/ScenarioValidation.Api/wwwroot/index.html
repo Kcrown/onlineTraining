@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenario Training | Trainee Runtime</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <aside class="setup-panel" aria-label="Training setup">
+      <p class="eyebrow">AI Scenario Training</p>
+      <h1>Customer practice</h1>
+      <p class="muted">Practice with an AI customer. The workflow decides your next state; AI supplies dialogue and assessment evidence.</p>
+      <p data-required-roles="Expert,Admin"><a class="designer-link" href="/designer.html">Open Scenario Designer</a></p>
+      <p data-required-roles="Trainer,Admin"><a class="designer-link" href="/trainer.html">Open Trainer Dashboard</a></p>
+
+      <form id="start-form" class="stack" novalidate>
+        <label>Scenario ID<input id="scenario-id" required value="CS_ANGRY_CUSTOMER_001" autocomplete="off"></label>
+        <label>Version<input id="scenario-version" required value="0.1.0" autocomplete="off"></label>
+        <label>Your trainee ID<input id="trainee-id" required value="trainee-demo" autocomplete="off"></label>
+        <button id="start-button" type="submit">Start training</button>
+      </form>
+      <p id="setup-message" class="helper" role="status">Start a published scenario to begin.</p>
+
+      <section class="session-meta" aria-labelledby="session-title">
+        <h2 id="session-title">Session</h2>
+        <dl>
+          <div><dt>State</dt><dd id="state-value">—</dd></div>
+          <div><dt>Attempt</dt><dd id="attempt-value">—</dd></div>
+          <div><dt>Status</dt><dd id="status-value">Not started</dd></div>
+          <div><dt>Latest score</dt><dd id="score-value">—</dd></div>
+        </dl>
+      </section>
+    </aside>
+
+    <section class="chat-panel" aria-label="Training conversation">
+      <header class="chat-header">
+        <div>
+          <p class="eyebrow">Live scenario</p>
+          <h2 id="chat-title">Waiting to start</h2>
+        </div>
+        <span id="status-pill" class="status-pill">Not started</span>
+      </header>
+
+      <ol id="messages" class="messages" aria-live="polite">
+        <li class="empty-state">Choose a published scenario and start your session.</li>
+      </ol>
+
+      <section class="assessment" aria-labelledby="assessment-title">
+        <div class="assessment-heading"><h3 id="assessment-title">Assessment evidence</h3><span id="feedback">No response submitted yet.</span></div>
+        <ul id="evidence" class="evidence-list"><li>Evidence will appear after your response.</li></ul>
+      </section>
+
+      <form id="response-form" class="response-form">
+        <label class="sr-only" for="response">Your response</label>
+        <textarea id="response" rows="3" placeholder="Type the response you would give the customer…" disabled></textarea>
+        <button id="send-button" type="submit" disabled>Submit response</button>
+      </form>
+    </section>
+  </main>
+  <script src="/portal-routing.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenario Training | Audit Log</title>
+  <link rel="stylesheet" href="/audit.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div><p class="eyebrow">AI Scenario Training</p><h1>Audit Log</h1></div>
+      <nav><a href="/trainer.html">Trainer dashboard</a><a href="/reports.html">Reports</a><a href="/designer.html">Scenario designer</a></nav>
+    </header>
+    <section class="intro">
+      <div><p class="eyebrow">Administrator view</p><h2>Organisation activity record</h2><p>Events show actions and outcomes, without storing trainee response text in audit metadata.</p></div>
+      <div class="controls"><label>Administrator identity<select id="identity"><option value="admin-demo">Demo Admin (ORG_DEMO)</option></select></label><label>Events<select id="limit"><option value="25">25 latest</option><option value="50" selected>50 latest</option><option value="100">100 latest</option></select></label><button id="refresh" type="button">Refresh</button></div>
+    </section>
+    <p id="message" class="message" role="status">Loading audit events...</p>
+    <section class="table-panel" aria-labelledby="events-heading"><h2 id="events-heading">Recorded events</h2><div class="table-wrap"><table><thead><tr><th>Time UTC</th><th>Actor</th><th>Action</th><th>Resource</th><th>Outcome</th><th>Details</th></tr></thead><tbody id="events"></tbody></table></div></section>
+  </main>
+  <script src="/portal-routing.js"></script>
+  <script src="/audit.js"></script>
+</body>
+</html>

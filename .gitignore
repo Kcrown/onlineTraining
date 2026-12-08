@@ -1,0 +1,12 @@
+# Local application secrets and environment overrides
+.env
+
+# Build and editor outputs
+bin/
+obj/
+.vs/
+
+# Next.js frontend outputs
+src/scenario-training-web/node_modules/
+src/scenario-training-web/.next/
+#src/scenario-training-web/.env.local

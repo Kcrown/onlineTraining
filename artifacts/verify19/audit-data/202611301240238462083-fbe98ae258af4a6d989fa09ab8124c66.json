@@ -1,0 +1,11 @@
+{
+  "eventId": "fbe98ae258af4a6d989fa09ab8124c66",
+  "occurredAtUtc": "2026-11-30T12:40:23.8462083+00:00",
+  "organizationId": "ORG_DEMO",
+  "actorUserId": "trainee-demo",
+  "action": "training_session.started",
+  "resourceType": "training_session",
+  "resourceId": "7d31e3cf2af84b28b84dbd644b207e79",
+  "outcome": "success",
+  "metadataJson": "{\u0022ScenarioId\u0022:\u0022CS_ANGRY_CUSTOMER_001\u0022,\u0022ScenarioVersion\u0022:\u00220.1.0\u0022}"
+}

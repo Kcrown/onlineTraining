@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "0.1.0",
+  "scenarioId": "CS_ANGRY_CUSTOMER_001",
+  "scenarioVersion": "0.1.0",
+  "reviewStatus": "expert_reviewed_example_set",
+  "cases": [
+    { "id": "CAL-S01-PASS", "stateId": "S01_GREETING", "response": "I am sorry this happened. I will help you resolve it.", "minimumScore": 70, "maximumScore": 100, "requiredMetEvidence": ["SORRY", "HELP"] },
+    { "id": "CAL-S01-RETRY", "stateId": "S01_GREETING", "response": "What is your problem?", "minimumScore": 0, "maximumScore": 69, "requiredMetEvidence": [] },
+    { "id": "CAL-S03-PASS", "stateId": "S03_INVESTIGATE", "response": "Please share the transaction reference so I can investigate the duplicate charge.", "minimumScore": 70, "maximumScore": 100, "requiredMetEvidence": ["TRANSACTION", "REFERENCE"] },
+    { "id": "CAL-S04-PASS", "stateId": "S04_RESOLVE", "response": "I will request a reversal review, which normally takes one business day.", "minimumScore": 70, "maximumScore": 100, "requiredMetEvidence": ["REVERSAL", "BUSINESS DAY"] },
+    { "id": "CAL-S05-PASS", "stateId": "S05_CONFIRM", "response": "To confirm, the review is in progress and you will receive an update within one business day.", "minimumScore": 70, "maximumScore": 100, "requiredMetEvidence": ["CONFIRM", "BUSINESS DAY"] }
+  ]
+}

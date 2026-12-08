@@ -1,0 +1,11 @@
+{
+  "eventId": "ba7fda89b1944789900094d9904536c7",
+  "occurredAtUtc": "2026-11-30T12:14:19.5532995+00:00",
+  "organizationId": "ORG_DEMO",
+  "actorUserId": "expert-demo",
+  "action": "evaluation_calibration.run",
+  "resourceType": "calibration_corpus",
+  "resourceId": "CS_ANGRY_CUSTOMER_001:0.1.0",
+  "outcome": "success",
+  "metadataJson": "{\u0022TotalCases\u0022:5,\u0022PassedCases\u0022:5,\u0022PassRate\u0022:100}"
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenario Training | Trainer Dashboard</title>
+  <link rel="stylesheet" href="/trainer.css">
+</head>
+<body>
+  <main class="dashboard-shell">
+    <header class="topbar">
+      <div><p class="eyebrow">AI Scenario Training</p><h1>Trainer Dashboard</h1></div>
+      <nav><a href="/">Trainee runtime</a><a href="/designer.html">Scenario designer</a><a href="/reports.html">Reports</a><a href="/audit.html">Audit log</a></nav>
+    </header>
+
+    <section class="summary-grid" aria-label="Training summary">
+      <article><span>All sessions</span><strong id="count-all">0</strong></article>
+      <article><span>Active</span><strong id="count-active">0</strong></article>
+      <article class="attention"><span>Needs review</span><strong id="count-review">0</strong></article>
+      <article><span>Completed</span><strong id="count-completed">0</strong></article>
+    </section>
+
+    <section class="dashboard-grid">
+      <section class="session-panel" aria-labelledby="sessions-heading">
+        <div class="panel-header"><div><p class="eyebrow">Training sessions</p><h2 id="sessions-heading">Review queue</h2></div><button id="refresh" type="button">Refresh</button></div>
+        <label class="filter-label">Filter status<select id="status-filter"><option value="">All sessions</option><option value="needs_review">Needs review</option><option value="active">Active</option><option value="completed">Completed</option><option value="reviewed">Reviewed</option></select></label>
+        <p id="list-message" class="helper" role="status">Loading sessions...</p>
+        <div id="session-list" class="session-list"></div>
+      </section>
+
+      <section class="detail-panel" aria-labelledby="detail-heading">
+        <div class="panel-header"><div><p class="eyebrow">Evidence review</p><h2 id="detail-heading">Select a session</h2></div><span id="detail-status" class="status">—</span></div>
+        <div id="session-detail" class="detail-empty">Select a session to inspect its interaction history, assessment evidence and trainer outcome.</div>
+        <form id="review-form" class="review-form" hidden>
+          <h3>Resolve review</h3>
+          <label>Reviewer ID<input id="reviewer-id" value="trainer-demo" required></label>
+          <label>Decision<select id="review-decision"><option value="coaching_required">Coaching required</option><option value="approved">Approve session</option></select></label>
+          <label>Review notes<textarea id="review-notes" rows="3" placeholder="Explain the coaching or approval decision."></textarea></label>
+          <button type="submit">Record trainer review</button>
+        </form>
+      </section>
+    </section>
+  </main>
+  <script src="/portal-routing.js"></script>
+  <script src="/trainer.js"></script>
+</body>
+</html>

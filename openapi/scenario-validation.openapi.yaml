@@ -1,0 +1,773 @@
+openapi: 3.1.0
+info:
+  title: Scenario Validation API
+  version: 0.1.0
+paths:
+  /api/auth/config:
+    get:
+      summary: Get enabled platform sign-in methods
+      security: []
+      responses:
+        '200': { description: Authentication mode and enabled sign-in methods }
+  /api/auth/local/signin:
+    post:
+      summary: Create a cookie session from a local username and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocalSignInRequest' }
+      responses:
+        '200': { description: Local session created }
+        '401': { description: Credentials are invalid or do not resolve to one active organisation }
+        '404': { description: Local password sign-in is not enabled }
+  /api/auth/signout:
+    post:
+      summary: End the current cookie session
+      security: []
+      responses:
+        '204': { description: Session ended }
+  /api/evaluation-calibration/corpus:
+    get:
+      summary: Read the expert-reviewed evaluator calibration corpus
+      responses:
+        '200': { description: Versioned calibration cases }
+        '401': { description: Authentication required }
+        '403': { description: Expert or Admin role required }
+  /api/evaluation-calibration/run:
+    post:
+      summary: Run the active evaluator against the calibration corpus
+      responses:
+        '200': { description: Case-by-case calibration report }
+        '401': { description: Authentication required }
+        '403': { description: Expert or Admin role required }
+  /api/audit-events:
+    get:
+      summary: List organisation audit events
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        '200': { description: Admin audit events for the authenticated organisation }
+        '401': { description: Authentication required }
+        '403': { description: Admin role required }
+  /health:
+    get:
+      responses:
+        '200':
+          description: API is available
+  /api/auth/me:
+    get:
+      summary: Get the current development identity and organisation context
+      security:
+        - DevelopmentHeader: []
+      responses:
+        '200': { description: Current identity }
+        '401': { description: Authentication header is missing or unknown }
+  /api/organization/memberships/{membershipId}/profile:
+    put:
+      summary: Update a member's display name and email within the authenticated organisation
+      parameters:
+        - name: membershipId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateOrganizationMemberProfileRequest' }
+      responses:
+        '200':
+          description: Member profile updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrganizationMember' }
+        '400': { description: Display name or email is invalid }
+        '401': { description: Authentication required }
+        '403': { description: Admin role required }
+        '404': { description: Membership does not exist in the authenticated organisation }
+  /api/organization/ai-capabilities:
+    get:
+      summary: Get the authenticated organisation plan and available AI capabilities
+      responses:
+        '200':
+          description: Organisation AI capability entitlement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrganizationAiCapabilities' }
+        '401': { description: Authentication required }
+  /api/organization/plan:
+    put:
+      summary: Update the authenticated organisation plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateOrganizationPlanRequest' }
+      responses:
+        '200':
+          description: Updated AI capability entitlement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrganizationAiCapabilities' }
+        '400': { description: Plan is invalid }
+        '401': { description: Authentication required }
+        '403': { description: Admin role required }
+  /api/app/context:
+    get:
+      summary: Get authenticated organisation footer context and application version
+      responses:
+        '200': { description: Current organisation, plan capabilities, and application version }
+        '401': { description: Authentication required }
+  /api/scenarios/validate:
+    post:
+      summary: Validate a draft scenario definition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: A Scenario Definition JSON document using schema version 0.1.0.
+      responses:
+        '200':
+          description: Validation completed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [isValid, errors, warnings]
+                properties:
+                  isValid:
+                    type: boolean
+                  errors:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ValidationIssue'
+                  warnings:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ValidationIssue'
+        '400':
+          description: Request body is missing
+  /api/scenario-templates/angry-customer:
+    get:
+      summary: Get the reference angry-customer scenario template for the expert designer
+      responses:
+        '200':
+          description: Draft scenario definition template
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { description: Reference template is unavailable }
+  /api/scenario-drafts:
+    post:
+      summary: Create a working scenario draft; drafts may be incomplete or invalid while being edited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateScenarioDraftRequest' }
+      responses:
+        '201':
+          description: Draft created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScenarioDraftView' }
+        '400': { description: Invalid draft ID or request }
+        '409': { description: Draft ID already exists }
+  /api/scenario-drafts/{draftId}:
+    get:
+      summary: Get a scenario draft and current validation feedback
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+      responses:
+        '200':
+          description: Draft retrieved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScenarioDraftView' }
+        '404': { description: Draft does not exist }
+    put:
+      summary: Replace a scenario draft; invalid work-in-progress is retained for further editing
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateScenarioDraftRequest' }
+      responses:
+        '200':
+          description: Draft replaced
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScenarioDraftView' }
+        '404': { description: Draft does not exist }
+  /api/scenario-drafts/clone:
+    post:
+      summary: Clone a draft or published scenario into a new draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CloneScenarioDraftRequest' }
+      responses:
+        '201': { description: Draft clone created }
+        '404': { description: Source draft or published scenario does not exist }
+  /api/designer/published-scenarios:
+    get:
+      summary: List published scenarios for the designer workspace
+      responses:
+        '200': { description: Published scenario summaries }
+  /api/scenario-drafts/{draftId}/preview:
+    post:
+      summary: Preview the validated start state and its permitted outgoing transitions
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+      responses:
+        '200':
+          description: Preview or validation feedback
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScenarioPreviewResponse' }
+        '404': { description: Draft does not exist }
+  /api/scenario-drafts/{draftId}/publish:
+    post:
+      summary: Validate and publish an immutable scenario version from a draft
+      parameters:
+        - $ref: '#/components/parameters/DraftId'
+      responses:
+        '201': { description: Scenario version published }
+        '409': { description: Scenario version is already published }
+        '422': { description: Draft failed validation }
+  /api/scenarios/publish:
+    post:
+      summary: Validate and publish an immutable scenario version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Scenario version published
+        '409':
+          description: Scenario version is already published and cannot be overwritten
+        '422':
+          description: Scenario failed validation
+  /api/scenarios:
+    get:
+      summary: List published scenarios available to the authenticated trainee
+      responses:
+        '200':
+          description: Published scenario summaries, including the version to start
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublishedScenarioSummary'
+        '401': { description: Authentication required }
+        '403': { description: Trainee role required }
+  /api/scenarios/{scenarioId}/versions/{version}:
+    get:
+      summary: Get an immutable published scenario version
+      parameters:
+        - name: scenarioId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: version
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Published scenario definition
+        '404':
+          description: Version does not exist
+  /api/training-sessions:
+    post:
+      summary: Start a training session from a published scenario version
+      responses:
+        '201': { description: Session created }
+        '404': { description: Published scenario version does not exist }
+        '409': { description: The trainee has already started this scenario }
+  /api/training-sessions/mine:
+    get:
+      summary: List the authenticated trainee's scenario attempts, including submitted responses and trainer review
+      responses:
+        '200':
+          description: Trainee-owned training sessions in newest-first order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TraineeScenarioAttempt' }
+        '401': { description: Authentication required }
+        '403': { description: Trainee role required }
+  /api/training-sessions/{sessionId}:
+    get:
+      summary: Get current training-session state
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Session state and immutable interaction history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrainingSessionView' }
+        '404': { description: Session does not exist }
+  /api/training-sessions/{sessionId}/responses:
+    post:
+      summary: Submit a trainee response and receive assessment evidence and the validated next state
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [response]
+              properties:
+                response: { type: string }
+      responses:
+        '200':
+          description: Updated session state and the recorded runtime decision
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrainingSessionView' }
+        '404': { description: Session does not exist }
+  /api/trainer/sessions:
+    get:
+      summary: List training-session summaries for the trainer dashboard
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [active, completed, completed_with_gaps, needs_review, reviewed] }
+      responses:
+        '200':
+          description: Session summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TrainingSessionSummary' }
+  /api/trainer/sessions/{sessionId}:
+    get:
+      summary: Get full interaction history and assessment evidence for trainer review
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Full training session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrainingSessionView' }
+        '404': { description: Session does not exist }
+  /api/trainer/sessions/{sessionId}/review:
+    post:
+      summary: Record a trainer decision for a session in needs_review
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewTrainingRequest' }
+      responses:
+        '200': { description: Trainer review recorded }
+        '404': { description: Session does not exist }
+        '409': { description: Session is not pending review or request is invalid }
+  /api/trainer/sessions/{sessionId}/completed-report/regenerate:
+    post:
+      summary: Regenerate and replace the saved AI report for a completed training session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Newly generated and persisted completed-session report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompletedSessionReport' }
+        '404': { description: Session does not exist }
+        '409': { description: Session is not completed }
+  /api/reports/overview:
+    get:
+      summary: Get aggregate session, competency, scenario and trainee analytics
+      responses:
+        '200':
+          description: Reporting overview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrainingReportOverview' }
+components:
+  securitySchemes:
+    DevelopmentHeader:
+      type: apiKey
+      in: header
+      name: X-Training-User
+      description: Local development identity only. Replace with OpenID Connect or a production identity provider before release.
+  parameters:
+    DraftId:
+      name: draftId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,100}$' }
+  schemas:
+    CompletedSessionReport:
+      type: object
+      required: [overallSummary, performanceSummary, interactions, strengths, developmentAreas, recommendedNextSteps, generatedBy, generatedAtUtc]
+      properties:
+        overallSummary: { type: string }
+        performanceSummary: { type: string }
+        interactions:
+          type: array
+          items:
+            type: object
+            required: [interactionId, summary, strengths, developmentAreas, coachingSuggestion]
+            properties:
+              interactionId: { type: string }
+              summary: { type: string }
+              strengths: { type: array, items: { type: string } }
+              developmentAreas: { type: array, items: { type: string } }
+              coachingSuggestion: { type: string }
+        strengths: { type: array, items: { type: string } }
+        developmentAreas: { type: array, items: { type: string } }
+        recommendedNextSteps: { type: array, items: { type: string } }
+        generatedBy: { type: string, enum: [openai, deterministic] }
+        generatedAtUtc: { type: string, format: date-time }
+    LocalSignInRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, format: password }
+        organizationId:
+          type: [string, 'null']
+          description: Required only when the user has active memberships in multiple organisations.
+    UpdateOrganizationMemberProfileRequest:
+      type: object
+      required: [displayName, email]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 200 }
+        email: { type: string, format: email, maxLength: 320 }
+    PlatformUser:
+      type: object
+      required: [userId, externalSubjectId, displayName, email, status]
+      properties:
+        userId: { type: string }
+        externalSubjectId: { type: string }
+        displayName: { type: string }
+        email: { type: string, format: email }
+        status: { type: string }
+    OrganizationMembership:
+      type: object
+      required: [membershipId, organizationId, userId, status, roles]
+      properties:
+        membershipId: { type: string }
+        organizationId: { type: string }
+        userId: { type: string }
+        status: { type: string, enum: [active, suspended] }
+        roles:
+          type: array
+          items: { type: string }
+    OrganizationMember:
+      type: object
+      required: [user, membership]
+      properties:
+        user: { $ref: '#/components/schemas/PlatformUser' }
+        membership: { $ref: '#/components/schemas/OrganizationMembership' }
+    OrganizationAiCapabilities:
+      type: object
+      required: [plan, platformOpenAiEnabled, aiScenarioGeneration, aiCustomerSimulation, aiInteractionAssessment, aiCompletedSessionReports]
+      properties:
+        plan: { type: string, enum: [Basic, Pro, Enterprise] }
+        platformOpenAiEnabled: { type: boolean }
+        aiScenarioGeneration: { type: boolean }
+        aiCustomerSimulation: { type: boolean }
+        aiInteractionAssessment: { type: boolean }
+        aiCompletedSessionReports: { type: boolean }
+        monthlyAiGenerationLimit: { type: [integer, 'null'], minimum: 0 }
+    UpdateOrganizationPlanRequest:
+      type: object
+      required: [plan]
+      properties:
+        plan: { type: string, enum: [Basic, Pro, Enterprise] }
+    ValidationIssue:
+      type: object
+      required: [path, message]
+      properties:
+        path:
+          type: string
+        message:
+          type: string
+    TrainingSessionView:
+      type: object
+      required: [sessionId, traineeId, organizationId, currentStateId, attempt, status, interactions]
+      properties:
+        sessionId: { type: string }
+        traineeId: { type: string }
+        organizationId: { type: string }
+        currentStateId: { type: string }
+        attempt: { type: integer, minimum: 1 }
+        status: { type: string, enum: [active, completed, completed_with_gaps, needs_review, reviewed] }
+        latestScore: { type: [integer, 'null'], minimum: 0, maximum: 100 }
+        feedback: { type: [string, 'null'] }
+        latestAssessment: { $ref: '#/components/schemas/AssessmentResult' }
+        customerMessage: { type: [string, 'null'], description: Current AI customer message for the trainee to answer. }
+        trainerReview: { $ref: '#/components/schemas/TrainerReview' }
+        completedReport:
+          oneOf:
+            - $ref: '#/components/schemas/CompletedSessionReport'
+            - type: 'null'
+        learningGaps:
+          type: array
+          description: Ordinary capability gaps recorded when the trainee progresses after the configured maximum state attempts.
+          items: { $ref: '#/components/schemas/LearningGap' }
+        interactions:
+          type: array
+          items: { $ref: '#/components/schemas/TrainingInteraction' }
+    TrainingInteraction:
+      type: object
+      required: [interactionId, submittedAtUtc, stateId, attempt, response, outcome]
+      properties:
+        interactionId: { type: string }
+        submittedAtUtc: { type: string, format: date-time }
+        stateId: { type: string }
+        attempt: { type: integer, minimum: 1 }
+        response: { type: string }
+        assessment: { $ref: '#/components/schemas/AssessmentResult' }
+        outcome: { type: string, enum: [rejected, retry, advance, completed, completed_with_gap, needs_review] }
+        nextStateId: { type: [string, 'null'] }
+        retryReason: { type: [string, 'null'] }
+        customerMessage: { type: [string, 'null'], description: Customer message visible when the trainee submitted this response. }
+    AssessmentResult:
+      type: object
+      required: [overallScore, evidence, criticalRuleChecks, feedback]
+      properties:
+        overallScore: { type: integer, minimum: 0, maximum: 100 }
+        feedback: { type: string }
+        evidence:
+          type: array
+          items:
+            type: object
+            required: [measurementId, met]
+            properties:
+              measurementId: { type: string }
+              met: { type: boolean }
+              excerpt: { type: [string, 'null'] }
+        criticalRuleChecks:
+          type: array
+          items:
+            type: object
+            required: [ruleId, passed, message]
+            properties:
+              ruleId: { type: string }
+              passed: { type: boolean }
+              message: { type: string }
+    CreateScenarioDraftRequest:
+      type: object
+      required: [draftId, definition]
+      properties:
+        draftId: { type: string, pattern: '^[A-Za-z0-9_-]{1,100}$' }
+        definition: { type: object, additionalProperties: true }
+    UpdateScenarioDraftRequest:
+      type: object
+      required: [definition]
+      properties:
+        definition: { type: object, additionalProperties: true }
+    CloneScenarioDraftRequest:
+      type: object
+      required: [draftId, scenarioId, scenarioName, version]
+      properties:
+        draftId: { type: string }
+        sourceDraftId: { type: [string, 'null'] }
+        sourceScenarioId: { type: [string, 'null'] }
+        sourceVersion: { type: [string, 'null'] }
+        scenarioId: { type: string }
+        scenarioName: { type: string }
+        version: { type: string }
+    ScenarioDraftView:
+      type: object
+      required: [draftId, createdAtUtc, updatedAtUtc, definition, validation]
+      properties:
+        draftId: { type: string }
+        createdAtUtc: { type: string, format: date-time }
+        updatedAtUtc: { type: string, format: date-time }
+        definition: { type: object, additionalProperties: true }
+        validation:
+          type: object
+          required: [isValid, errors, warnings]
+          properties:
+            isValid: { type: boolean }
+            errors:
+              type: array
+              items: { $ref: '#/components/schemas/ValidationIssue' }
+            warnings:
+              type: array
+              items: { $ref: '#/components/schemas/ValidationIssue' }
+    ScenarioPreviewResponse:
+      type: object
+      required: [isValid, validation]
+      properties:
+        isValid: { type: boolean }
+        validation: { $ref: '#/components/schemas/ValidationResult' }
+        preview:
+          type: [object, 'null']
+          properties:
+            draftId: { type: string }
+            startStateId: { type: string }
+            startState: { type: object, additionalProperties: true }
+            outgoingTransitions:
+              type: array
+              items:
+                type: object
+                properties:
+                  transitionId: { type: string }
+                  toStateId: { type: string }
+                  conditionType: { type: string }
+                  minimumScore: { type: [integer, 'null'] }
+    ValidationResult:
+      type: object
+      required: [isValid, errors, warnings]
+      properties:
+        isValid: { type: boolean }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/ValidationIssue' }
+        warnings:
+          type: array
+          items: { $ref: '#/components/schemas/ValidationIssue' }
+    TrainingSessionSummary:
+      type: object
+      required: [sessionId, traineeId, currentStateId, attempt, status]
+      properties:
+        sessionId: { type: string }
+        traineeId: { type: string }
+        currentStateId: { type: string }
+        attempt: { type: integer }
+        status: { type: string, enum: [active, completed, completed_with_gaps, needs_review, reviewed] }
+        latestScore: { type: [integer, 'null'] }
+        feedback: { type: [string, 'null'] }
+        lastActivityAtUtc: { type: [string, 'null'], format: date-time }
+        trainerReview: { $ref: '#/components/schemas/TrainerReview' }
+    LearningGap:
+      type: object
+      required: [stateId, stateAttempts, scores, unmetEvidence, assessmentFeedback, recordedAtUtc]
+      properties:
+        stateId: { type: string }
+        stateAttempts: { type: integer, minimum: 1 }
+        scores:
+          type: array
+          items: { type: integer, minimum: 0, maximum: 100 }
+        unmetEvidence:
+          type: array
+          items:
+            type: object
+            required: [measurementId, met]
+            properties:
+              measurementId: { type: string }
+              met: { type: boolean }
+              excerpt: { type: [string, 'null'] }
+        assessmentFeedback: { type: string }
+        recordedAtUtc: { type: string, format: date-time }
+    TrainerReview:
+      type: object
+      required: [reviewerId, decision, reviewedAtUtc]
+      properties:
+        reviewerId: { type: string }
+        decision: { type: string, enum: [approved, coaching_required] }
+        notes: { type: [string, 'null'] }
+        reviewedAtUtc: { type: string, format: date-time }
+    TraineeScenarioAttempt:
+      type: object
+      required: [scenarioId, scenarioName, scenarioVersion, session]
+      properties:
+        scenarioId: { type: string }
+        scenarioName: { type: string }
+        scenarioVersion: { type: string }
+        session: { $ref: '#/components/schemas/TrainingSessionView' }
+    ReviewTrainingRequest:
+      type: object
+      required: [reviewerId, decision]
+      properties:
+        reviewerId: { type: string }
+        decision: { type: string, enum: [approved, coaching_required] }
+        notes: { type: [string, 'null'] }
+    TrainingReportOverview:
+      type: object
+      required: [totalSessions, activeSessions, completedSessions, needsReviewSessions, reviewedSessions, completionRate, competencies, scenarios, trainees]
+      properties:
+        totalSessions: { type: integer }
+        activeSessions: { type: integer }
+        completedSessions: { type: integer }
+        needsReviewSessions: { type: integer }
+        reviewedSessions: { type: integer }
+        completionRate: { type: number }
+        averageLatestScore: { type: [number, 'null'] }
+        competencies:
+          type: array
+          items: { $ref: '#/components/schemas/CompetencyMetric' }
+        scenarios:
+          type: array
+          items: { $ref: '#/components/schemas/ScenarioMetric' }
+        trainees:
+          type: array
+          items: { $ref: '#/components/schemas/TraineeMetric' }
+    CompetencyMetric:
+      type: object
+      properties:
+        measurementId: { type: string }
+        evidenceCount: { type: integer }
+        metCount: { type: integer }
+        metRate: { type: number }
+    ScenarioMetric:
+      type: object
+      properties:
+        scenarioId: { type: string }
+        scenarioName: { type: string }
+        sessionCount: { type: integer }
+        completedCount: { type: integer }
+        needsReviewCount: { type: integer }
+        completionRate: { type: number }
+        averageLatestScore: { type: [number, 'null'] }
+    PublishedScenarioSummary:
+      type: object
+      required: [scenarioId, name, version]
+      properties:
+        scenarioId: { type: string }
+        name: { type: string }
+        version: { type: string }
+        description: { type: [string, 'null'] }
+    TraineeMetric:
+      type: object
+      properties:
+        traineeId: { type: string }
+        sessionCount: { type: integer }
+        completedCount: { type: integer }
+        needsReviewCount: { type: integer }
+        reviewedCount: { type: integer }
+        averageLatestScore: { type: [number, 'null'] }

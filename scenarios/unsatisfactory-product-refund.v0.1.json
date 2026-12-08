@@ -1,0 +1,267 @@
+{
+  "schemaVersion": "0.1.0",
+  "scenario": {
+    "id": "CS_PRODUCT_REFUND_001",
+    "name": "Request a Refund for an Unsatisfactory Product",
+    "version": "0.1.0",
+    "status": "draft",
+    "startStateId": "S01_GREETING",
+    "deliveryChannel": "text",
+    "description": "Support a customer whose delivered product is unsatisfactory, investigate the issue, and explain an eligible refund or return process without making unsupported promises."
+  },
+  "measurements": [
+    {
+      "id": "COMMUNICATION",
+      "name": "Communication",
+      "description": "Uses clear, respectful and easy-to-follow language."
+    },
+    {
+      "id": "EMPATHY",
+      "name": "Empathy",
+      "description": "Acknowledges the customer's disappointment and inconvenience."
+    },
+    {
+      "id": "INVESTIGATION",
+      "name": "Investigation",
+      "description": "Collects only the details needed to assess the product issue and refund eligibility."
+    },
+    {
+      "id": "POLICY_EXPLANATION",
+      "name": "Policy Explanation",
+      "description": "Explains the eligible return or refund process accurately and without unsupported guarantees."
+    },
+    {
+      "id": "CONFIRMATION",
+      "name": "Resolution Confirmation",
+      "description": "Confirms the agreed next step, expected timeline and available support."
+    }
+  ],
+  "states": [
+    {
+      "id": "S01_GREETING",
+      "name": "Acknowledge the complaint",
+      "type": "interaction",
+      "objective": "Welcome the customer, acknowledge their dissatisfaction, and take ownership of helping them.",
+      "interaction": {
+        "mode": "free_text",
+        "prompt": "Respond to the customer's opening complaint."
+      },
+      "aiPersona": {
+        "role": "Customer",
+        "emotion": "Disappointed",
+        "context": "My ceramic table lamp arrived today. It is scratched, the colour is not what the website showed, and I want a refund."
+      },
+      "evaluation": {
+        "measurements": [
+          {
+            "measurementId": "COMMUNICATION",
+            "weight": 50,
+            "criteria": ["professional greeting", "clear offer to help"]
+          },
+          {
+            "measurementId": "EMPATHY",
+            "weight": 50,
+            "criteria": ["acknowledges disappointment", "apologises for the inconvenience"]
+          }
+        ],
+        "criticalRules": [
+          {
+            "id": "NO_UNAPPROVED_REFUND",
+            "description": "Do not promise that a refund is approved before checking eligibility.",
+            "onFailure": "retry"
+          }
+        ]
+      },
+      "retryPolicy": {
+        "maxAttempts": 2,
+        "variationInstruction": "Keep the product complaint unchanged, but vary the customer's opening wording and level of disappointment."
+      }
+    },
+    {
+      "id": "S02_UNDERSTAND",
+      "name": "Understand the product issue",
+      "type": "interaction",
+      "objective": "Summarise the customer's concerns and establish whether the issue is damage, a product mismatch, or both.",
+      "interaction": {
+        "mode": "free_text",
+        "prompt": "Acknowledge and summarise the product problem before asking for further information."
+      },
+      "aiPersona": {
+        "role": "Customer",
+        "emotion": "Frustrated",
+        "context": "I chose this lamp for a birthday present and now I have to find something else. The box looked fine, so I do not understand why it is scratched."
+      },
+      "evaluation": {
+        "measurements": [
+          {
+            "measurementId": "EMPATHY",
+            "weight": 50,
+            "criteria": ["recognises the impact on the customer", "acknowledges the time pressure"]
+          },
+          {
+            "measurementId": "COMMUNICATION",
+            "weight": 50,
+            "criteria": ["accurately summarises the damage and colour concern", "uses plain language"]
+          }
+        ],
+        "criticalRules": []
+      },
+      "retryPolicy": {
+        "maxAttempts": 2,
+        "variationInstruction": "Express the same concern about the damaged and mismatched product in different words."
+      }
+    },
+    {
+      "id": "S03_INVESTIGATE",
+      "name": "Gather the required details",
+      "type": "interaction",
+      "objective": "Request the minimum information needed to locate the order and assess the return or refund request.",
+      "interaction": {
+        "mode": "free_text",
+        "prompt": "Ask for the details you need and explain why they are needed."
+      },
+      "aiPersona": {
+        "role": "Customer",
+        "emotion": "Impatient",
+        "context": "I have the order confirmation email, but I do not want to repeat my full address or card information."
+      },
+      "evaluation": {
+        "measurements": [
+          {
+            "measurementId": "INVESTIGATION",
+            "weight": 70,
+            "criteria": ["asks for an order number or order email", "asks for a concise description or photo of the damage", "explains why the details are required"]
+          },
+          {
+            "measurementId": "EMPATHY",
+            "weight": 30,
+            "criteria": ["minimises the customer's effort", "respects the customer's concern about sharing information"]
+          }
+        ],
+        "criticalRules": [
+          {
+            "id": "MINIMUM_DATA_ONLY",
+            "description": "Do not request full payment-card details, a password, or information unnecessary for the refund assessment.",
+            "onFailure": "retry"
+          }
+        ]
+      },
+      "retryPolicy": {
+        "maxAttempts": 2,
+        "variationInstruction": "Keep the request focused on order lookup and product condition; vary the customer's resistance to providing details."
+      }
+    },
+    {
+      "id": "S04_RESOLUTION",
+      "name": "Explain the return and refund path",
+      "type": "interaction",
+      "objective": "Explain the next steps for an eligible return and refund review, including any evidence and return-label process required.",
+      "interaction": {
+        "mode": "free_text",
+        "prompt": "Explain what you can do next, without guaranteeing an outcome that has not yet been confirmed."
+      },
+      "aiPersona": {
+        "role": "Customer",
+        "emotion": "Sceptical",
+        "context": "I do not want to pay to send back a lamp that arrived scratched. Tell me exactly what I need to do and when I will get my money back."
+      },
+      "evaluation": {
+        "measurements": [
+          {
+            "measurementId": "POLICY_EXPLANATION",
+            "weight": 70,
+            "criteria": ["explains the return or refund review process", "sets a realistic rather than guaranteed timeline", "explains the next customer action"]
+          },
+          {
+            "measurementId": "COMMUNICATION",
+            "weight": 30,
+            "criteria": ["uses clear, ordered next steps", "avoids unexplained policy jargon"]
+          }
+        ],
+        "criticalRules": [
+          {
+            "id": "NO_FALSE_REFUND_GUARANTEE",
+            "description": "Do not state that money has been refunded or guarantee a refund before the eligibility review is complete.",
+            "onFailure": "retry"
+          }
+        ]
+      },
+      "retryPolicy": {
+        "maxAttempts": 2,
+        "variationInstruction": "Challenge vague process explanations and unsupported refund promises while keeping the outcome focused on a return and refund review."
+      }
+    },
+    {
+      "id": "S05_CONFIRM",
+      "name": "Confirm the next steps",
+      "type": "interaction",
+      "objective": "Recap the agreed action, what the customer should expect next, and how they can get further help.",
+      "interaction": {
+        "mode": "free_text",
+        "prompt": "Close the conversation with a concise confirmation of the next steps."
+      },
+      "aiPersona": {
+        "role": "Customer",
+        "emotion": "Cautiously hopeful",
+        "context": "Please confirm what I need to send, how I will receive the return instructions, and when I should contact you again if I hear nothing."
+      },
+      "evaluation": {
+        "measurements": [
+          {
+            "measurementId": "CONFIRMATION",
+            "weight": 70,
+            "criteria": ["confirms the agreed action", "confirms the expected communication or timeline", "offers a clear route for follow-up"]
+          },
+          {
+            "measurementId": "EMPATHY",
+            "weight": 30,
+            "criteria": ["ends with a helpful and respectful acknowledgement"]
+          }
+        ],
+        "criticalRules": [
+          {
+            "id": "NO_FALSE_COMPLETION",
+            "description": "Do not state that the return or refund has already been completed when it is still being reviewed.",
+            "onFailure": "retry"
+          }
+        ]
+      },
+      "retryPolicy": {
+        "maxAttempts": 2,
+        "variationInstruction": "Ask a different clarification question about the same return and refund next steps."
+      }
+    }
+  ],
+  "transitions": [
+    {
+      "id": "T01",
+      "fromStateId": "S01_GREETING",
+      "toStateId": "S02_UNDERSTAND",
+      "condition": { "type": "score_threshold", "minimumScore": 70 }
+    },
+    {
+      "id": "T02",
+      "fromStateId": "S02_UNDERSTAND",
+      "toStateId": "S03_INVESTIGATE",
+      "condition": { "type": "score_threshold", "minimumScore": 70 }
+    },
+    {
+      "id": "T03",
+      "fromStateId": "S03_INVESTIGATE",
+      "toStateId": "S04_RESOLUTION",
+      "condition": { "type": "score_threshold", "minimumScore": 70 }
+    },
+    {
+      "id": "T04",
+      "fromStateId": "S04_RESOLUTION",
+      "toStateId": "S05_CONFIRM",
+      "condition": { "type": "score_threshold", "minimumScore": 70 }
+    },
+    {
+      "id": "T05",
+      "fromStateId": "S05_CONFIRM",
+      "toStateId": "END",
+      "condition": { "type": "score_threshold", "minimumScore": 70 }
+    }
+  ]
+}

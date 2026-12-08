@@ -1,0 +1,39 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "ScenarioValidation.Tests/1.0.0": {
+        "dependencies": {
+          "ScenarioValidation.Api": "1.0.0"
+        },
+        "runtime": {
+          "ScenarioValidation.Tests.dll": {}
+        }
+      },
+      "ScenarioValidation.Api/1.0.0": {
+        "runtime": {
+          "ScenarioValidation.Api.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "ScenarioValidation.Tests/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "ScenarioValidation.Api/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

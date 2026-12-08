@@ -1,0 +1,11 @@
+{
+  "eventId": "fc1bb5aa00fc432ba51a8eccbff80c1f",
+  "occurredAtUtc": "2026-11-30T13:04:15.5747816+00:00",
+  "organizationId": "ORG_DEMO",
+  "actorUserId": "trainee-demo",
+  "action": "training_response.submitted",
+  "resourceType": "training_session",
+  "resourceId": "7d31e3cf2af84b28b84dbd644b207e79",
+  "outcome": "success",
+  "metadataJson": "{\u0022Status\u0022:\u0022active\u0022,\u0022CurrentStateId\u0022:\u0022S05_CONFIRM\u0022}"
+}
