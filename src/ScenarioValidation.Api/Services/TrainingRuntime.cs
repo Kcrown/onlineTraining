@@ -11,7 +11,7 @@ public sealed record AssessmentResult(int OverallScore, IReadOnlyList<Assessment
 public sealed record LearningGap(string StateId, int StateAttempts, IReadOnlyList<int> Scores, IReadOnlyList<AssessmentEvidence> UnmetEvidence, string AssessmentFeedback, DateTimeOffset RecordedAtUtc);
 public sealed record TrainerReview(string ReviewerId, string Decision, string? Notes, DateTimeOffset ReviewedAtUtc);
 public sealed record ReviewTrainingRequest(string ReviewerId, string Decision, string? Notes);
-public sealed record TrainingSessionSummary(string SessionId, string TraineeId, string CurrentStateId, int Attempt, string Status, int? LatestScore, string? Feedback, DateTimeOffset? StartedAtUtc, DateTimeOffset? CompletedAtUtc, DateTimeOffset? LastActivityAtUtc, TrainerReview? TrainerReview, string? TraineeDisplayName = null, string? OrganizationName = null);
+public sealed record TrainingSessionSummary(string SessionId, string TraineeId, string CurrentStateId, int Attempt, string Status, int? LatestScore, string? Feedback, DateTimeOffset? StartedAtUtc, DateTimeOffset? CompletedAtUtc, DateTimeOffset? LastActivityAtUtc, TrainerReview? TrainerReview, string? TraineeDisplayName = null, string? OrganizationName = null, string? ScenarioId = null, string? ScenarioName = null, string? ScenarioVersion = null);
 public enum ReviewResultStatus { Recorded, NotFound, NotPendingReview, InvalidRequest }
 public sealed record ReviewResult(ReviewResultStatus Status, TrainingSessionView? Session, string? Message);
 public sealed record TrainingInteraction(
@@ -44,7 +44,10 @@ public sealed record TrainingSessionView(
     string? OrganizationName = null,
     string? TrainerReviewerDisplayName = null,
     CompletedSessionReport? CompletedReport = null,
-    IReadOnlyList<LearningGap>? LearningGaps = null);
+    IReadOnlyList<LearningGap>? LearningGaps = null,
+    string? ScenarioId = null,
+    string? ScenarioName = null,
+    string? ScenarioVersion = null);
 public sealed record TraineeScenarioAttempt(
     string ScenarioId,
     string ScenarioName,
@@ -190,18 +193,25 @@ public sealed class TrainingRuntime
         return sessions
             .Where(session => string.IsNullOrWhiteSpace(status) || string.Equals(session.Status, status, StringComparison.OrdinalIgnoreCase))
             .Where(session => string.IsNullOrWhiteSpace(organizationId) || string.Equals(session.OrganizationId, organizationId, StringComparison.Ordinal))
-            .Select(session => new TrainingSessionSummary(
-                session.SessionId,
-                session.TraineeId,
-                session.CurrentStateId,
-                session.Attempt,
-                session.Status,
-                session.LatestScore,
-                session.Feedback,
-                session.StartedAtUtc ?? session.Interactions?.OrderBy(item => item.SubmittedAtUtc).FirstOrDefault()?.SubmittedAtUtc ?? session.TrainerReview?.ReviewedAtUtc,
-                session.CompletedAtUtc ?? (IsCompletionStatus(session.Status) ? session.Interactions?.OrderBy(item => item.SubmittedAtUtc).LastOrDefault()?.SubmittedAtUtc : session.Status == "reviewed" ? session.TrainerReview?.ReviewedAtUtc : null),
-                session.Interactions?.OrderBy(item => item.SubmittedAtUtc).LastOrDefault()?.SubmittedAtUtc ?? session.TrainerReview?.ReviewedAtUtc ?? session.StartedAtUtc,
-                session.TrainerReview))
+            .Select(session =>
+            {
+                var scenario = session.Definition["scenario"] as JsonObject;
+                return new TrainingSessionSummary(
+                    session.SessionId,
+                    session.TraineeId,
+                    session.CurrentStateId,
+                    session.Attempt,
+                    session.Status,
+                    session.LatestScore,
+                    session.Feedback,
+                    session.StartedAtUtc ?? session.Interactions?.OrderBy(item => item.SubmittedAtUtc).FirstOrDefault()?.SubmittedAtUtc ?? session.TrainerReview?.ReviewedAtUtc,
+                    session.CompletedAtUtc ?? (IsCompletionStatus(session.Status) ? session.Interactions?.OrderBy(item => item.SubmittedAtUtc).LastOrDefault()?.SubmittedAtUtc : session.Status == "reviewed" ? session.TrainerReview?.ReviewedAtUtc : null),
+                    session.Interactions?.OrderBy(item => item.SubmittedAtUtc).LastOrDefault()?.SubmittedAtUtc ?? session.TrainerReview?.ReviewedAtUtc ?? session.StartedAtUtc,
+                    session.TrainerReview,
+                    ScenarioId: scenario?["id"]?.GetValue<string>(),
+                    ScenarioName: scenario?["name"]?.GetValue<string>(),
+                    ScenarioVersion: scenario?["version"]?.GetValue<string>());
+            })
             .OrderByDescending(session => session.StartedAtUtc)
             .ToList();
     }
@@ -425,7 +435,30 @@ public sealed class TrainingRuntime
         public List<TrainingInteraction> Interactions { get; } = [];
         public void RecordInteraction(string response, AssessmentResult? assessment, string outcome, string? nextStateId, string? retryReason) =>
             Interactions.Add(new TrainingInteraction(Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow, CurrentStateId, Attempt, response, assessment, outcome, nextStateId, retryReason, CustomerMessage));
-        public TrainingSessionView ToView() => new(Id, TraineeId, OrganizationId, CurrentStateId, Attempt, Status, LatestScore, Feedback, LatestAssessment, Interactions.AsReadOnly(), CustomerMessage, TrainerReview, StartedAtUtc, CompletedAtUtc, CompletedReport: CompletedReport, LearningGaps: LearningGaps.AsReadOnly());
+        public TrainingSessionView ToView()
+        {
+            var scenario = Definition["scenario"] as JsonObject;
+            return new(
+                Id,
+                TraineeId,
+                OrganizationId,
+                CurrentStateId,
+                Attempt,
+                Status,
+                LatestScore,
+                Feedback,
+                LatestAssessment,
+                Interactions.AsReadOnly(),
+                CustomerMessage,
+                TrainerReview,
+                StartedAtUtc,
+                CompletedAtUtc,
+                CompletedReport: CompletedReport,
+                LearningGaps: LearningGaps.AsReadOnly(),
+                ScenarioId: scenario?["id"]?.GetValue<string>(),
+                ScenarioName: scenario?["name"]?.GetValue<string>(),
+                ScenarioVersion: scenario?["version"]?.GetValue<string>());
+        }
         public PersistedTrainingSession ToPersisted() => new(Id, TraineeId, Definition, CurrentStateId, Attempt, Status, LatestScore, Feedback, LatestAssessment, Interactions, CustomerMessage, TrainerReview, OrganizationId, StartedAtUtc, CompletedAtUtc, CompletedReport, LearningGaps);
         public static Session FromPersisted(PersistedTrainingSession data)
         {

@@ -99,6 +99,8 @@ try
     var passed = await runtime.SubmitAsync(session.SessionId, "I am sorry this happened. I will help you.");
     Assert(passed is { CurrentStateId: "S02_UNDERSTAND", Attempt: 1, Status: "active" }, "Good greeting should move to S02.");
     Assert(passed!.Interactions is [_, { StateId: "S01_GREETING", Attempt: 2, Outcome: "advance", NextStateId: "S02_UNDERSTAND" }], "Interaction history should record each runtime decision.");
+    var trainerSessionSummary = (await runtime.ListAsync()).Single(item => item.SessionId == session.SessionId);
+    Assert(trainerSessionSummary is { ScenarioId: "CS_ANGRY_CUSTOMER_001", ScenarioName: "Handling an Angry Customer", ScenarioVersion: "0.1.0" }, "Trainer session summaries should expose the stored scenario context.");
     var restartedRuntime = new TrainingRuntime(publisher, new DeterministicResponseAssessor(), dialogue, store);
     var restored = await restartedRuntime.GetAsync(session.SessionId);
     Assert(restored is { CurrentStateId: "S02_UNDERSTAND", LatestAssessment: not null, Interactions.Count: 2 }, "Session should survive a runtime restart with assessment evidence and interaction history.");

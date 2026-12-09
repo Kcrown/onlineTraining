@@ -1,0 +1,281 @@
+{
+  "schemaVersion": "0.1.0",
+  "scenario": {
+    "id": "CS_CN_DELIVERY_MISMATCH_001",
+    "name": "处理延迟送达及货物不符投诉",
+    "version": "0.1.0",
+    "status": "draft",
+    "startStateId": "S01_RECEIVE_COMPLAINT",
+    "deliveryChannel": "text",
+    "description": "客户投诉订单未按承诺时间送达，且收到的商品与下单要求不符。学员需要在不作未经授权承诺的前提下，安抚客户、核实事实、说明处理路径、协助客户选择方案并清晰确认后续安排。"
+  },
+  "measurements": [
+    {
+      "id": "COMMUNICATION",
+      "name": "清晰沟通",
+      "description": "使用专业、简洁且客户容易理解的语言说明情况和下一步。"
+    },
+    {
+      "id": "EMPATHY",
+      "name": "同理与安抚",
+      "description": "承认延误和货物不符给客户造成的不便、失望或损失。"
+    },
+    {
+      "id": "FACT_FINDING",
+      "name": "事实核实",
+      "description": "有针对性地收集订单、送达和商品不符情况所需的最少信息。"
+    },
+    {
+      "id": "POLICY_EXPLANATION",
+      "name": "流程与政策说明",
+      "description": "准确说明核查、换货、退货或退款审核流程，不夸大权限或结果。"
+    },
+    {
+      "id": "SOLUTION_DESIGN",
+      "name": "解决方案引导",
+      "description": "根据已核实事实提出合理选项，并帮助客户理解各选项的影响。"
+    },
+    {
+      "id": "EXPECTATION_MANAGEMENT",
+      "name": "预期管理",
+      "description": "清楚说明可确认的处理时限、后续沟通方式以及尚待核实的事项。"
+    },
+    {
+      "id": "CONFIRMATION",
+      "name": "行动确认",
+      "description": "复述双方确认的行动、客户需要配合的事项和跟进渠道。"
+    }
+  ],
+  "states": [
+    {
+      "id": "S01_RECEIVE_COMPLAINT",
+      "name": "接收投诉并建立对话",
+      "type": "interaction",
+      "objective": "以专业方式回应客户的投诉，承认需要协助处理，并邀请客户说明主要问题。",
+      "interaction": { "mode": "free_text", "prompt": "回应客户的开场投诉。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "愤怒",
+        "context": "我的订单比承诺时间晚了四天才到，而且收到的商品颜色和规格都不对。我现在很不满意。"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "COMMUNICATION", "weight": 50, "criteria": ["专业问候", "明确表示愿意协助处理"] },
+          { "measurementId": "EMPATHY", "weight": 50, "criteria": ["承认延迟和商品不符带来的不便", "避免责怪客户"] }
+        ],
+        "criticalRules": [
+          { "id": "NO_UNAPPROVED_COMPENSATION", "description": "在未核实订单和政策前，不得承诺退款、赔偿或免费赠品。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "保持投诉事实不变，以不同措辞表达客户的愤怒和失望。" }
+    },
+    {
+      "id": "S02_ACKNOWLEDGE_IMPACT",
+      "name": "理解并概述客户影响",
+      "type": "interaction",
+      "objective": "准确概述延迟送达和商品不符两个问题，并确认它们对客户造成的实际影响。",
+      "interaction": { "mode": "free_text", "prompt": "概述你理解的问题，并表达对客户处境的理解。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "受挫",
+        "context": "这是为一个活动订购的用品。现在活动日期已经过了，收到的东西也不是我选择的型号。"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "EMPATHY", "weight": 60, "criteria": ["承认客户因延误错过使用时机", "承认商品不符造成失望"] },
+          { "measurementId": "COMMUNICATION", "weight": 40, "criteria": ["准确概述两个核心问题", "表达清楚且不添加未经确认的事实"] }
+        ],
+        "criticalRules": []
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "以不同方式强调时间损失和商品不符带来的影响。" }
+    },
+    {
+      "id": "S03_CLARIFY_DELIVERY",
+      "name": "澄清送达延迟情况",
+      "type": "interaction",
+      "objective": "收集核实延迟送达所需的订单和承诺送达时间信息，并说明询问原因。",
+      "interaction": { "mode": "free_text", "prompt": "询问核实送达延迟所需的最少信息。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "不耐烦",
+        "context": "订单确认邮件里有订单号和原定送达日期，但我不想再重复填写一大堆资料。"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "FACT_FINDING", "weight": 70, "criteria": ["询问订单号或下单邮箱", "确认原定和实际送达日期", "说明这些信息用于核查物流记录"] },
+          { "measurementId": "EMPATHY", "weight": 30, "criteria": ["尽量减少客户重复提供信息的负担", "承认客户不愿重复说明的感受"] }
+        ],
+        "criticalRules": [
+          { "id": "MINIMUM_DATA_ONLY", "description": "不得索取密码、完整支付卡信息或与送达核查无关的个人资料。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "保持订单和日期核查目标不变，但增加客户对重复提供资料的抗拒。" }
+    },
+    {
+      "id": "S04_CLARIFY_MISMATCH",
+      "name": "澄清商品不符情况",
+      "type": "interaction",
+      "objective": "核实客户订购的商品要求与实际收到商品之间的差异，并请求必要证据。",
+      "interaction": { "mode": "free_text", "prompt": "询问商品不符所需的信息，并说明下一步。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "怀疑",
+        "context": "我订的是深蓝色的大号，收到的是灰色中号。包装标签和商品页面截图我都可以提供。"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "FACT_FINDING", "weight": 70, "criteria": ["确认订购规格和收到规格", "请求订单页面或商品标签等相关证据", "避免询问无关资料"] },
+          { "measurementId": "COMMUNICATION", "weight": 30, "criteria": ["说明清楚要提供什么", "按逻辑组织问题"] }
+        ],
+        "criticalRules": [
+          { "id": "NO_BLAME", "description": "不得暗示商品不符是客户造成，或在未核实前否认客户陈述。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "保持颜色和规格不符事实不变，变换客户能提供的证据形式。" }
+    },
+    {
+      "id": "S05_CONFIRM_FACTS",
+      "name": "确认已核实事实",
+      "type": "interaction",
+      "objective": "向客户复述已收集的关键信息，区分已确认事实与仍需内部核查的内容。",
+      "interaction": { "mode": "free_text", "prompt": "总结已确认的信息，并说明接下来要核查什么。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "谨慎",
+        "context": "请不要又让我等了很久以后才告诉我还缺什么资料。你现在到底确认了什么？"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "COMMUNICATION", "weight": 50, "criteria": ["准确复述订单、延迟和商品差异", "区分已确认与待核查事项"] },
+          { "measurementId": "EXPECTATION_MANAGEMENT", "weight": 50, "criteria": ["说明即时下一步", "避免承诺尚未确认的处理结果"] }
+        ],
+        "criticalRules": [
+          { "id": "NO_FALSE_STATUS", "description": "不得将尚未完成的物流或商品核查描述为已经完成。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "要求客户更明确地区分已核实信息和内部待处理事项。" }
+    },
+    {
+      "id": "S06_EXPLAIN_PROCESS",
+      "name": "说明处理流程与权限边界",
+      "type": "interaction",
+      "objective": "说明延迟和商品不符投诉的核查、退换或退款审核流程，以及可以确认的处理时间。",
+      "interaction": { "mode": "free_text", "prompt": "说明处理流程、客户需要配合的事项和可确认的时间信息。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "质疑",
+        "context": "我不想听模糊的流程。你能不能直接告诉我是否能退款，以及多久能完成？"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "POLICY_EXPLANATION", "weight": 70, "criteria": ["说明核查及退换或退款审核步骤", "说明客户需要提供或保留的材料", "说明审核结果取决于核实和政策"] },
+          { "measurementId": "EXPECTATION_MANAGEMENT", "weight": 30, "criteria": ["给出可确认的处理时限或沟通节点", "明确哪些结果尚不能保证"] }
+        ],
+        "criticalRules": [
+          { "id": "NO_GUARANTEED_REFUND", "description": "不得在审核完成前保证退款、换货或具体赔偿结果。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "追问退款是否确定，促使学员准确说明流程而不作不当保证。" }
+    },
+    {
+      "id": "S07_PRESENT_OPTIONS",
+      "name": "提出可行处理选项",
+      "type": "interaction",
+      "objective": "在权限和已核实事实范围内，向客户解释可能的处理选项及其下一步。",
+      "interaction": { "mode": "free_text", "prompt": "提出清晰、合规的处理选项，并请客户表达偏好。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "急切",
+        "context": "如果可以，我更希望尽快换到正确商品；但如果时间太久，我宁愿走退款审核。"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "SOLUTION_DESIGN", "weight": 70, "criteria": ["说明可考虑的换货或退款审核路径", "说明各路径需要的下一步", "邀请客户表达偏好"] },
+          { "measurementId": "COMMUNICATION", "weight": 30, "criteria": ["选项表达清晰易比较", "不使用误导性或绝对性措辞"] }
+        ],
+        "criticalRules": [
+          { "id": "NO_UNAUTHORISED_OPTION", "description": "不得提供政策或权限范围之外的补偿、加急或处理选项。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "让客户在换货速度和退款审核之间犹豫，要求学员保持中立并说明条件。" }
+    },
+    {
+      "id": "S08_HANDLE_OBJECTION",
+      "name": "处理客户异议",
+      "type": "interaction",
+      "objective": "回应客户对等待时间、退货成本或处理不确定性的异议，并保持解决问题的方向。",
+      "interaction": { "mode": "free_text", "prompt": "回应客户的异议，解释你现在能做什么和不能保证什么。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "不满",
+        "context": "上次物流已经让我等了四天。我不愿意先自费寄回商品，又不知道最后会不会退款。"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "EMPATHY", "weight": 50, "criteria": ["承认客户对再次等待和成本的担忧", "保持尊重和耐心"] },
+          { "measurementId": "POLICY_EXPLANATION", "weight": 50, "criteria": ["说明可核实的退回或审核安排", "不把未知结果说成确定结果"] }
+        ],
+        "criticalRules": [
+          { "id": "NO_DISMISSAL", "description": "不得轻视客户的担忧，或暗示客户只能自行承担所有费用而不作任何核查。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "保持对成本和不确定性的异议，变换客户的语气和追问角度。" }
+    },
+    {
+      "id": "S09_AGREE_ACTION",
+      "name": "确认处理行动与时限",
+      "type": "interaction",
+      "objective": "确认客户选择的处理方向、双方下一步、客户需要完成的事项和下一次沟通时间。",
+      "interaction": { "mode": "free_text", "prompt": "与客户确认具体行动、所需资料和沟通时限。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "稍微缓和",
+        "context": "好，我愿意先提供照片和订单截图。请你明确告诉我之后谁会联系我、什么时候联系。"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "CONFIRMATION", "weight": 70, "criteria": ["确认客户将提供的资料", "确认内部将采取的行动", "确认下一次沟通时间或渠道"] },
+          { "measurementId": "EXPECTATION_MANAGEMENT", "weight": 30, "criteria": ["时限表述具体且现实", "说明未收到资料或更新时的处理方式"] }
+        ],
+        "criticalRules": [
+          { "id": "NO_FALSE_COMPLETION", "description": "不得表示退款、换货或物流调查已经完成，除非系统记录已确认完成。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "让客户追问联系时间和联系人，检验学员是否能给出明确而合规的确认。" }
+    },
+    {
+      "id": "S10_CLOSE_CONVERSATION",
+      "name": "收尾并提供跟进渠道",
+      "type": "interaction",
+      "objective": "简洁重述已确认的后续行动、感谢客户配合，并说明需要进一步帮助时的联系渠道。",
+      "interaction": { "mode": "free_text", "prompt": "以清晰、尊重的方式结束本次对话。" },
+      "aiPersona": {
+        "role": "客户",
+        "emotion": "谨慎但愿意配合",
+        "context": "请最后确认一下：我提交照片后，你们会核查延迟和商品不符情况，并在约定时间更新我，对吗？"
+      },
+      "evaluation": {
+        "measurements": [
+          { "measurementId": "CONFIRMATION", "weight": 70, "criteria": ["准确重述已确认的处理行动", "说明更新渠道或时间", "提供进一步联系途径"] },
+          { "measurementId": "EMPATHY", "weight": 30, "criteria": ["感谢客户配合", "以尊重且有帮助的语气结束"] }
+        ],
+        "criticalRules": [
+          { "id": "NO_FALSE_COMPLETION", "description": "不得把待处理事项说成已完成，也不得作未经授权的最终承诺。", "onFailure": "retry" }
+        ]
+      },
+      "retryPolicy": { "maxAttempts": 2, "variationInstruction": "以不同方式要求最终确认，但保持待核查、待更新的真实状态。" }
+    }
+  ],
+  "transitions": [
+    { "id": "T01", "fromStateId": "S01_RECEIVE_COMPLAINT", "toStateId": "S02_ACKNOWLEDGE_IMPACT", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T02", "fromStateId": "S02_ACKNOWLEDGE_IMPACT", "toStateId": "S03_CLARIFY_DELIVERY", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T03", "fromStateId": "S03_CLARIFY_DELIVERY", "toStateId": "S04_CLARIFY_MISMATCH", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T04", "fromStateId": "S04_CLARIFY_MISMATCH", "toStateId": "S05_CONFIRM_FACTS", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T05", "fromStateId": "S05_CONFIRM_FACTS", "toStateId": "S06_EXPLAIN_PROCESS", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T06", "fromStateId": "S06_EXPLAIN_PROCESS", "toStateId": "S07_PRESENT_OPTIONS", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T07", "fromStateId": "S07_PRESENT_OPTIONS", "toStateId": "S08_HANDLE_OBJECTION", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T08", "fromStateId": "S08_HANDLE_OBJECTION", "toStateId": "S09_AGREE_ACTION", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T09", "fromStateId": "S09_AGREE_ACTION", "toStateId": "S10_CLOSE_CONVERSATION", "condition": { "type": "score_threshold", "minimumScore": 70 } },
+    { "id": "T10", "fromStateId": "S10_CLOSE_CONVERSATION", "toStateId": "END", "condition": { "type": "score_threshold", "minimumScore": 70 } }
+  ]
+}

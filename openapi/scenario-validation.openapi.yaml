@@ -531,6 +531,9 @@ components:
         sessionId: { type: string }
         traineeId: { type: string }
         organizationId: { type: string }
+        scenarioId: { type: [string, 'null'], description: Immutable scenario identifier stored with the session. }
+        scenarioName: { type: [string, 'null'], description: Scenario name stored with the session definition. }
+        scenarioVersion: { type: [string, 'null'], description: Scenario version stored with the session definition. }
         currentStateId: { type: string }
         attempt: { type: integer, minimum: 1 }
         status: { type: string, enum: [active, completed, completed_with_gaps, needs_review, reviewed] }
@@ -672,6 +675,9 @@ components:
       properties:
         sessionId: { type: string }
         traineeId: { type: string }
+        scenarioId: { type: [string, 'null'] }
+        scenarioName: { type: [string, 'null'] }
+        scenarioVersion: { type: [string, 'null'] }
         currentStateId: { type: string }
         attempt: { type: integer }
         status: { type: string, enum: [active, completed, completed_with_gaps, needs_review, reviewed] }

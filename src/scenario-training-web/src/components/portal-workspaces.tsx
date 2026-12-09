@@ -80,6 +80,9 @@ type Session = {
   lastActivityAtUtc?: string | null;
   traineeDisplayName?: string | null;
   organizationName?: string | null;
+  scenarioId?: string | null;
+  scenarioName?: string | null;
+  scenarioVersion?: string | null;
 };
 type Interaction = {
   interactionId: string;
@@ -1197,7 +1200,7 @@ export function TrainerWorkspace() {
   };
   const visibleSessions = sessions.filter((item) => {
     const matchesStatus = !filter || item.status === filter;
-    const searchable = `${item.traineeId} ${item.currentStateId}`.toLowerCase();
+    const searchable = `${item.traineeId} ${item.scenarioName ?? ""} ${item.currentStateId}`.toLowerCase();
     return matchesStatus && searchable.includes(search.trim().toLowerCase());
   });
   return (
@@ -1293,12 +1296,13 @@ export function TrainerWorkspace() {
                 <TableHead>
                   <TableRow>
                     <TableCell>Trainee</TableCell>
-                    <TableCell>Status</TableCell>
+                    <TableCell>Scenario name</TableCell>
+                    <TableCell>Version</TableCell>
                     <TableCell>Current state</TableCell>
-                    <TableCell align="center">Attempt</TableCell>
                     <TableCell align="right">Score</TableCell>
                     <TableCell>Started</TableCell>
                     <TableCell>Finished</TableCell>
+                    <TableCell>Status</TableCell>
                     <TableCell align="right">Action</TableCell>
                   </TableRow>
                 </TableHead>
@@ -1306,6 +1310,14 @@ export function TrainerWorkspace() {
                   {visibleSessions.map((item) => (
                     <TableRow key={item.sessionId} hover>
                       <TableCell>{item.traineeDisplayName ?? item.traineeId}</TableCell>
+                      <TableCell>{item.scenarioName ?? "—"}</TableCell>
+                      <TableCell>{item.scenarioVersion ?? "—"}</TableCell>
+                      <TableCell>{item.currentStateId}</TableCell>
+                      <TableCell align="right">
+                        {score(item.latestScore)}
+                      </TableCell>
+                      <TableCell>{dateTime(item.startedAtUtc)}</TableCell>
+                      <TableCell>{dateTime(item.completedAtUtc)}</TableCell>
                       <TableCell>
                         <Chip
                           size="small"
@@ -1313,13 +1325,6 @@ export function TrainerWorkspace() {
                           color={statusColor(item.status)}
                         />
                       </TableCell>
-                      <TableCell>{item.currentStateId}</TableCell>
-                      <TableCell align="center">{item.attempt}</TableCell>
-                      <TableCell align="right">
-                        {score(item.latestScore)}
-                      </TableCell>
-                      <TableCell>{dateTime(item.startedAtUtc)}</TableCell>
-                      <TableCell>{dateTime(item.completedAtUtc)}</TableCell>
                       <TableCell align="right">
                         <Button
                           size="small"
@@ -1341,7 +1346,7 @@ export function TrainerWorkspace() {
                   ))}
                   {!visibleSessions.length && (
                     <EmptyRow
-                      colSpan={8}
+                      colSpan={9}
                       text="No sessions match the selected filters."
                     />
                   )}
@@ -1364,6 +1369,12 @@ export function TrainerWorkspace() {
                       Session detail
                     </Typography>
                     <Typography variant="h5">{selected.traineeDisplayName ?? selected.traineeId}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {selected.scenarioName ?? "Scenario not recorded"}
+                      {selected.scenarioVersion
+                        ? ` · Version ${selected.scenarioVersion}`
+                        : ""}
+                    </Typography>
                   </Box>
                   <Chip
                     label={label(selected.status)}

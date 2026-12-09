@@ -260,9 +260,6 @@ export default function DesignerWorkspace() {
     useState<Definition>();
   const [validation, setValidation] = useState<Validation>();
   const [selectedId, setSelectedId] = useState<string>();
-  const [message, setMessageState] = useState(
-    "Select an existing draft or create a new scenario to begin.",
-  );
   const [error, setError] = useState<string>();
   const [newOpen, setNewOpen] = useState(false);
   const [newId, setNewId] = useState("");
@@ -285,10 +282,7 @@ export default function DesignerWorkspace() {
     useState<string>();
   const [selectedCriticalRuleId, setSelectedCriticalRuleId] = useState<string>();
   const [measureToDelete, setMeasureToDelete] = useState<Measurement>();
-  const setMessage = (next: string) => {
-    setMessageState(next);
-    showToast(next);
-  };
+  const setMessage = (next: string) => showToast(next);
   const parsedDefinition = useMemo(() => {
     try {
       return text ? (JSON.parse(text) as Definition) : undefined;
@@ -872,135 +866,35 @@ export default function DesignerWorkspace() {
       window.removeEventListener("scenario-flow-delete-transition", remove);
     };
   }, [text]);
-  const validationCard = (
-    <Card>
-      <CardContent>
-        <Typography variant="overline" color="primary.main">
-          Validation
-        </Typography>
-        <Typography variant="h6">
-          Scenario readiness {definition ? `${readiness} / 100` : ""}
-        </Typography>
-        <LinearProgress
-          variant="determinate"
-          value={readiness}
-          color={
-            validation?.errors.length
-              ? "error"
-              : validation?.warnings.length
-                ? "warning"
-                : "success"
-          }
-          sx={{ mt: 1.5, height: 10, borderRadius: 5 }}
-        />
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Structural completeness only. Errors block publishing.
-        </Typography>
-        <Stack direction="column" spacing={1} sx={{ mt: 1.5 }}>
-          <Button
-            startIcon={<CheckCircleOutlineIcon />}
-            variant="outlined"
-            disabled={!draftId}
-            onClick={() =>
-              execute(async () => {
-                const draft = await api<Draft>(
-                  `/api/scenario-drafts/${encodeURIComponent(draftId)}`,
-                );
-                apply(
-                  draft,
-                  draft.validation.isValid
-                    ? "Draft is valid."
-                    : "Draft has validation issues.",
-                );
-              })
-            }
+  const validationIssues =
+    validation &&
+    (validation.errors.length > 0 || validation.warnings.length > 0) ? (
+      <Stack spacing={1}>
+        {validation.errors.map((issue, index) => (
+          <Alert
+            key={`error-${index}`}
+            severity="error"
+            variant="filled"
+            icon={false}
           >
-            Validate
-          </Button>
-          <Button
-            startIcon={<PreviewOutlinedIcon />}
-            variant="outlined"
-            disabled={!draftId}
-            onClick={() =>
-              execute(async () => {
-                const result = await api<{
-                  isValid: boolean;
-                  validation: Validation;
-                  preview?: { startState: State };
-                }>(
-                  `/api/scenario-drafts/${encodeURIComponent(draftId)}/preview`,
-                  { method: "POST" },
-                );
-                setValidation(result.validation);
-                if (result.preview) setSelectedId(result.preview.startState.id);
-                setMessage(
-                  result.preview
-                    ? "Start-state preview loaded."
-                    : "Preview is unavailable until valid.",
-                );
-              })
-            }
-          >
-            Preview
-          </Button>
-          <Button
-            startIcon={<PublishOutlinedIcon />}
-            variant="contained"
-            color="secondary"
-            disabled={!draftId}
-            onClick={() =>
-              execute(async () => {
-                const result = await api<{
-                  scenarioId?: string;
-                  version?: string;
-                }>(
-                  `/api/scenario-drafts/${encodeURIComponent(draftId)}/publish`,
-                  { method: "POST" },
-                );
-                setMessage(
-                  `Published ${result.scenarioId} version ${result.version}.`,
-                );
-                await list();
-              })
-            }
-          >
-            Publish
-          </Button>
-        </Stack>
-        {validation && (validation.errors.length > 0 || validation.warnings.length > 0) && (
-          <Stack spacing={1} sx={{ mt: 1.5 }}>
-            {validation.errors.map((issue, index) => (
-              <Alert
-                key={`error-${index}`}
-                severity="error"
-                variant="filled"
-                icon={false}
-              >
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                  {validationArea(issue.path)}
-                </Typography>
-                <Typography variant="body2">{issue.message}</Typography>
-                <Typography variant="caption">{validationHint(issue.path)}</Typography>
-              </Alert>
-            ))}
-            {validation.warnings.map((issue, index) => (
-              <Alert
-                key={`warning-${index}`}
-                severity="warning"
-                icon={false}
-              >
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                  {validationArea(issue.path)}
-                </Typography>
-                <Typography variant="body2">{issue.message}</Typography>
-                <Typography variant="caption">{validationHint(issue.path)}</Typography>
-              </Alert>
-            ))}
-          </Stack>
-        )}
-      </CardContent>
-    </Card>
-  );
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              {validationArea(issue.path)}
+            </Typography>
+            <Typography variant="body2">{issue.message}</Typography>
+            <Typography variant="caption">{validationHint(issue.path)}</Typography>
+          </Alert>
+        ))}
+        {validation.warnings.map((issue, index) => (
+          <Alert key={`warning-${index}`} severity="warning" icon={false}>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              {validationArea(issue.path)}
+            </Typography>
+            <Typography variant="body2">{issue.message}</Typography>
+            <Typography variant="caption">{validationHint(issue.path)}</Typography>
+          </Alert>
+        ))}
+      </Stack>
+    ) : null;
   if (publishedView) {
     const publishedStates = publishedView.states ?? [];
     const publishedSelected = publishedStates.find((state) => state.id === publishedSelectedId);
@@ -1082,24 +976,67 @@ export default function DesignerWorkspace() {
   return (
     <>
       <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, lg: 2 }}>
+        <Grid size={{ xs: 12 }}>
           <Stack spacing={2.5}>
             <Card>
               <CardContent>
                 <Stack
-                  direction="row"
+                  direction={{ xs: "column", lg: "row" }}
                   justifyContent="space-between"
-                  alignItems="center"
+                  alignItems={{ lg: "center" }}
+                  spacing={2}
                 >
                   <Box>
                     <Typography variant="overline" color="primary.main">
-                      Expert portal
+                      Designer toolbar
                     </Typography>
-                    <Typography variant="h5">Drafts</Typography>
+                    <Typography variant="h6">
+                      {definition?.scenario?.name || "Unnamed scenario"}
+                    </Typography>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      alignItems="center"
+                      sx={{ mt: 0.5 }}
+                    >
+                      <Typography variant="body2" color="text.secondary">
+                        Draft workspace
+                      </Typography>
+                      <Chip
+                        size="small"
+                        label={`${readiness}% readiness`}
+                        color={
+                          validation?.errors.length
+                            ? "error"
+                            : validation?.warnings.length
+                              ? "warning"
+                              : "success"
+                        }
+                      />
+                      <Box sx={{ width: 150 }}>
+                        <LinearProgress
+                          variant="determinate"
+                          value={readiness}
+                          color={
+                            validation?.errors.length
+                              ? "error"
+                              : validation?.warnings.length
+                                ? "warning"
+                                : "success"
+                          }
+                          sx={{ height: 8, borderRadius: 4 }}
+                        />
+                      </Box>
+                    </Stack>
                   </Box>
-                  <Stack direction="row" spacing={1}>
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ flexWrap: "wrap", rowGap: 1 }}
+                  >
                     <Button
                       size="small"
+                      variant="outlined"
                       onClick={() => {
                         setDraftId("");
                         setText("");
@@ -1108,32 +1045,96 @@ export default function DesignerWorkspace() {
                     >
                       All scenarios
                     </Button>
+                    <Button
+                      size="small"
+                      startIcon={<CheckCircleOutlineIcon />}
+                      variant="outlined"
+                      disabled={!draftId}
+                      onClick={() =>
+                        execute(async () => {
+                          const draft = await api<Draft>(
+                            `/api/scenario-drafts/${encodeURIComponent(draftId)}`,
+                          );
+                          apply(
+                            draft,
+                            draft.validation.isValid
+                              ? "Draft is valid."
+                              : "Draft has validation issues.",
+                          );
+                        })
+                      }
+                    >
+                      Validate
+                    </Button>
+                    <Button
+                      size="small"
+                      startIcon={<PreviewOutlinedIcon />}
+                      variant="outlined"
+                      disabled={!draftId}
+                      onClick={() =>
+                        execute(async () => {
+                          const result = await api<{
+                            isValid: boolean;
+                            validation: Validation;
+                            preview?: { startState: State };
+                          }>(
+                            `/api/scenario-drafts/${encodeURIComponent(draftId)}/preview`,
+                            { method: "POST" },
+                          );
+                          setValidation(result.validation);
+                          if (result.preview)
+                            setSelectedId(result.preview.startState.id);
+                          setMessage(
+                            result.preview
+                              ? "Start-state preview loaded."
+                              : "Preview is unavailable until valid.",
+                          );
+                        })
+                      }
+                    >
+                      Preview
+                    </Button>
+                    <Button
+                      size="small"
+                      startIcon={<SaveOutlinedIcon />}
+                      variant="contained"
+                      onClick={() => execute(save)}
+                      disabled={!definition || !draftId}
+                    >
+                      Save draft
+                    </Button>
+                    <Button
+                      size="small"
+                      startIcon={<PublishOutlinedIcon />}
+                      variant="contained"
+                      color="secondary"
+                      disabled={!draftId}
+                      onClick={() =>
+                        execute(async () => {
+                          const result = await api<{
+                            scenarioId?: string;
+                            version?: string;
+                          }>(
+                            `/api/scenario-drafts/${encodeURIComponent(draftId)}/publish`,
+                            { method: "POST" },
+                          );
+                          setMessage(
+                            `Published ${result.scenarioId} version ${result.version}.`,
+                          );
+                          await list();
+                        })
+                      }
+                    >
+                      Publish
+                    </Button>
                   </Stack>
                 </Stack>
-                <Divider sx={{ my: 2 }} />
-                <Typography variant="overline" color="text.secondary">
-                  Current scenario
-                </Typography>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                  {definition?.scenario?.name || "Unnamed scenario"}
-                </Typography>
-                <Button
-                  fullWidth
-                  sx={{ mt: 2 }}
-                  startIcon={<SaveOutlinedIcon />}
-                  variant="contained"
-                  onClick={() => execute(save)}
-                  disabled={!definition || !draftId}
-                >
-                  Save draft
-                </Button>
               </CardContent>
             </Card>
-            {validationCard}
-        <Alert severity="info">{message}</Alert>
+            {validationIssues}
           </Stack>
         </Grid>
-        <Grid size={{ xs: 12, lg: 10 }}>
+        <Grid size={{ xs: 12 }}>
           <Stack spacing={2.5}>
             <Tabs
               value={workspaceTab}
@@ -1149,13 +1150,14 @@ export default function DesignerWorkspace() {
                   <Typography variant="overline" color="primary.main">
                     Scenario setup
                   </Typography>
-                  <Typography variant="h6" gutterBottom>
-                    Scenario metadata
-                  </Typography>
                   {definition ? (
-                    <Stack spacing={2}>
-                      <Grid container spacing={2}>
-                        <Grid size={{ xs: 12 }}>
+                    <Grid container spacing={2}>
+                      <Grid size={{ xs: 12, lg: 5 }}>
+                        <Card variant="outlined" sx={{ height: "100%" }}>
+                          <CardContent>
+                            <Typography variant="h6" gutterBottom>
+                              Scenario metadata
+                            </Typography>
                           <Stack spacing={1.25}>
                             <TextField
                               size="small"
@@ -1194,10 +1196,14 @@ export default function DesignerWorkspace() {
                               }
                             />
                           </Stack>
-                        </Grid>
+                          </CardContent>
+                        </Card>
                       </Grid>
-                      <Divider />
-                      <Stack
+                      <Grid size={{ xs: 12, lg: 7 }}>
+                        <Card variant="outlined" sx={{ height: "100%" }}>
+                          <CardContent>
+                            <Stack spacing={2}>
+                              <Stack
                         direction={{ xs: "column", sm: "row" }}
                         justifyContent="space-between"
                         alignItems={{ xs: "stretch", sm: "center" }}
@@ -1219,7 +1225,7 @@ export default function DesignerWorkspace() {
                         >
                           Add measure
                         </Button>
-                      </Stack>
+                              </Stack>
                       <TableContainer
                         sx={{
                           border: 1,
@@ -1309,7 +1315,11 @@ export default function DesignerWorkspace() {
                           </CardContent>
                         </Card>
                       )}
-                    </Stack>
+                            </Stack>
+                          </CardContent>
+                        </Card>
+                      </Grid>
+                    </Grid>
                   ) : (
                     <Typography color="text.secondary">
                       Select or create a draft to configure the scenario.
@@ -1484,12 +1494,29 @@ export default function DesignerWorkspace() {
                         </Grid>
                       </Grid>
                       <Grid size={{ xs: 12, xl: 3 }}>
-                        <Card variant="outlined">
+                        <Card
+                          variant="outlined"
+                          sx={{
+                            "& .MuiInputBase-input, & .MuiSelect-select": {
+                              fontSize: "0.8125rem",
+                            },
+                            "& .MuiInputLabel-root": {
+                              fontSize: "0.8125rem",
+                            },
+                            "& .MuiFormHelperText-root": {
+                              fontSize: "0.6875rem",
+                            },
+                          }}
+                        >
                           <CardContent>
                             <Typography variant="overline" color="primary.main">
                               State editor
                             </Typography>
-                            <Typography variant="h6" gutterBottom>
+                            <Typography
+                              variant="subtitle1"
+                              gutterBottom
+                              sx={{ fontSize: "0.9375rem", fontWeight: 600 }}
+                            >
                               {selected?.name ||
                                 selected?.id ||
                                 "Select a state"}
@@ -1745,6 +1772,17 @@ export default function DesignerWorkspace() {
                                         labelId="selected-state-measure-label"
                                         label="Selected assessment measure"
                                         value={selectedAssessmentMeasureId || ""}
+                                        MenuProps={{
+                                          slotProps: {
+                                            paper: {
+                                              sx: {
+                                                "& .MuiMenuItem-root": {
+                                                  fontSize: "0.8125rem",
+                                                },
+                                              },
+                                            },
+                                          },
+                                        }}
                                         onChange={(event) =>
                                           setSelectedAssessmentMeasureId(event.target.value)
                                         }
@@ -1772,6 +1810,17 @@ export default function DesignerWorkspace() {
                                         labelId="state-measure-label"
                                         label="Add a scenario measure"
                                         value=""
+                                        MenuProps={{
+                                          slotProps: {
+                                            paper: {
+                                              sx: {
+                                                "& .MuiMenuItem-root": {
+                                                  fontSize: "0.8125rem",
+                                                },
+                                              },
+                                            },
+                                          },
+                                        }}
                                         onChange={(event) => {
                                           if (event.target.value) {
                                             addStateAssessment(
