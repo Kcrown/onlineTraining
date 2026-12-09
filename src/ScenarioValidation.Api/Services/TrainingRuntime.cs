@@ -5,7 +5,7 @@ namespace ScenarioValidation.Api.Services;
 
 public sealed record StartTrainingRequest(string ScenarioId, string ScenarioVersion, string TraineeId);
 public sealed record SubmitTrainingResponse(string Response);
-public sealed record AssessmentEvidence(string MeasurementId, bool Met, string? Excerpt);
+public sealed record AssessmentEvidence(string MeasurementId, bool Met, string? Excerpt, int? ScoreOutOfTen = null);
 public sealed record CriticalRuleCheck(string RuleId, bool Passed, string Message);
 public sealed record AssessmentResult(int OverallScore, IReadOnlyList<AssessmentEvidence> Evidence, IReadOnlyList<CriticalRuleCheck> CriticalRuleChecks, string Feedback);
 public sealed record LearningGap(string StateId, int StateAttempts, IReadOnlyList<int> Scores, IReadOnlyList<AssessmentEvidence> UnmetEvidence, string AssessmentFeedback, DateTimeOffset RecordedAtUtc);
@@ -54,6 +54,40 @@ public sealed record TraineeScenarioAttempt(
 public interface IResponseAssessor
 {
     Task<AssessmentResult> AssessAsync(JsonObject state, string response, CancellationToken cancellationToken = default);
+}
+
+public static class AssessmentScoring
+{
+    public static int CalculateOverallScore(JsonObject state, IReadOnlyList<AssessmentEvidence> evidence)
+    {
+        var configuredMeasures = state["evaluation"]?["measurements"]?.AsArray().OfType<JsonObject>().ToList() ?? [];
+        if (configuredMeasures.Count == 0) return 0;
+
+        var evidenceByMeasure = evidence.ToDictionary(item => item.MeasurementId, StringComparer.Ordinal);
+        var totalWeight = configuredMeasures.Sum(item => Math.Max(0, item["weight"]?.GetValue<int?>() ?? 0));
+
+        if (totalWeight == 0)
+        {
+            var average = evidence.Count == 0
+                ? 0
+                : evidence.Average(item => ScoreOutOfTen(item) * 10m);
+            return (int)Math.Round(average, MidpointRounding.AwayFromZero);
+        }
+
+        var weightedScore = configuredMeasures.Sum(measure =>
+        {
+            var measurementId = measure["measurementId"]?.GetValue<string>() ?? string.Empty;
+            var weight = Math.Max(0, measure["weight"]?.GetValue<int?>() ?? 0);
+            return evidenceByMeasure.TryGetValue(measurementId, out var item)
+                ? ScoreOutOfTen(item) * 10m * weight
+                : 0;
+        });
+
+        return (int)Math.Round(weightedScore / totalWeight, MidpointRounding.AwayFromZero);
+    }
+
+    public static int ScoreOutOfTen(AssessmentEvidence evidence) =>
+        Math.Clamp(evidence.ScoreOutOfTen ?? (evidence.Met ? 10 : 0), 0, 10);
 }
 
 public interface ICustomerDialogueGenerator
@@ -430,22 +464,34 @@ public sealed class DeterministicResponseAssessor : IResponseAssessor
     {
         var stateId = state["id"]?.GetValue<string>() ?? "";
         var text = response.ToLowerInvariant();
-        var required = stateId switch
+        var fallbackSignals = stateId switch
         {
-            "S01_GREETING" => new[] { "sorry", "help" },
-            "S02_UNDERSTAND" => new[] { "charged twice", "frustrat" },
-            "S03_INVESTIGATE" => new[] { "transaction", "reference" },
-            "S04_RESOLVE" => new[] { "reversal", "business day" },
-            "S05_CONFIRM" => new[] { "confirm", "business day" },
+            "S01_GREETING" => new[] { new[] { "help" }, new[] { "sorry" } },
+            "S02_UNDERSTAND" => new[] { new[] { "charged twice" }, new[] { "frustrat" } },
+            "S03_INVESTIGATE" => new[] { new[] { "transaction", "reference" }, new[] { "transaction", "reference" } },
+            "S04_RESOLVE" => new[] { new[] { "reversal" }, new[] { "business day" } },
+            "S05_CONFIRM" => new[] { new[] { "confirm" }, new[] { "business day" } },
             _ => []
         };
-        var evidence = required.Select(token => new AssessmentEvidence(
-            token.ToUpperInvariant(), text.Contains(token), text.Contains(token) ? response : null)).ToList();
+        var measures = state["evaluation"]?["measurements"]?.AsArray().OfType<JsonObject>().ToList() ?? [];
+        var evidence = measures.Select((measure, index) =>
+        {
+            var signals = index < fallbackSignals.Length ? fallbackSignals[index] : [];
+            var met = signals.Length > 0 && signals.All(text.Contains);
+            return new AssessmentEvidence(
+                measure["measurementId"]?.GetValue<string>() ?? "UNKNOWN",
+                met,
+                met ? response : null,
+                met ? 8 : 0);
+        }).ToList();
         var criticalRules = state["evaluation"]?["criticalRules"]?.AsArray().OfType<JsonObject>()
             .Select(rule => new CriticalRuleCheck(rule["id"]?.GetValue<string>() ?? "UNKNOWN", true, "Deterministic placeholder passed."))
             .ToList() ?? [];
+        var score = AssessmentScoring.CalculateOverallScore(state, evidence);
         var passed = evidence.All(e => e.Met);
-        return Task.FromResult(new AssessmentResult(passed ? 80 : 50, evidence, criticalRules,
-            passed ? "Required response behaviours were detected." : "One or more required response behaviours were not detected."));
+        return Task.FromResult(new AssessmentResult(score, evidence, criticalRules,
+            passed
+                ? "Configured response behaviours were detected by the system fallback."
+                : "One or more configured response behaviours were not detected by the system fallback."));
     }
 }

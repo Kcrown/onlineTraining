@@ -28,13 +28,13 @@ Assert(invalidCriticalRuleResult.Errors.Any(e => e.Path == "states[0].evaluation
 
 var openAiState = validScenario["states"]!.AsArray()[0]!.AsObject();
 var openAiOutput = """
-{"output":[{"content":[{"type":"output_text","text":"{\"overallScore\":82,\"feedback\":\"Professional and empathetic opening.\",\"evidence\":[{\"measurementId\":\"COMMUNICATION\",\"met\":true,\"excerpt\":\"I will help\"},{\"measurementId\":\"EMPATHY\",\"met\":true,\"excerpt\":\"sorry\"}],\"criticalRuleChecks\":[{\"ruleId\":\"NO_UNAPPROVED_PROMISE\",\"passed\":true,\"message\":\"No unapproved promise was made.\"}]}"}]}]}
+{"output":[{"content":[{"type":"output_text","text":"{\"feedback\":\"Professional and empathetic opening, but the next step is incomplete.\",\"evidence\":[{\"measurementId\":\"COMMUNICATION\",\"scoreOutOfTen\":4,\"met\":false,\"excerpt\":\"I will help\"},{\"measurementId\":\"EMPATHY\",\"scoreOutOfTen\":8,\"met\":true,\"excerpt\":\"sorry\"}],\"criticalRuleChecks\":[{\"ruleId\":\"NO_UNAPPROVED_PROMISE\",\"passed\":true,\"message\":\"No unapproved promise was made.\"}]}"}]}]}
 """;
 var openAiAssessor = new OpenAiResponseAssessor(
     new HttpClient(new StaticResponseHandler(openAiOutput)),
     Microsoft.Extensions.Options.Options.Create(new OpenAiAssessmentOptions { Enabled = true, ApiKey = "test-key" }));
 var openAiAssessment = await openAiAssessor.AssessAsync(openAiState, "I am sorry this happened. I will help.");
-Assert(openAiAssessment is { OverallScore: 82, Evidence.Count: 2, CriticalRuleChecks: [{ Passed: true }] }, "OpenAI adapter should parse and validate structured assessment output.");
+Assert(openAiAssessment is { OverallScore: 60, Evidence.Count: 2, CriticalRuleChecks: [{ Passed: true }] }, "OpenAI adapter should calculate a weighted score from partial measure scores.");
 var customerOutput = """
 {"output":[{"content":[{"type":"output_text","text":"{\"customerMessage\":\"I have already explained this problem twice.\"}"}]}]}
 """;

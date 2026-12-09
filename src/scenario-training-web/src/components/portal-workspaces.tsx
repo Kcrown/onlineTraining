@@ -95,7 +95,11 @@ type Interaction = {
 type Assessment = {
   overallScore: number;
   feedback: string;
-  evidence: { measurementId: string; met: boolean }[];
+  evidence: {
+    measurementId: string;
+    met: boolean;
+    scoreOutOfTen?: number;
+  }[];
   criticalRuleChecks: { ruleId: string; passed: boolean; message: string }[];
 };
 type TrainerReview = {
@@ -283,6 +287,160 @@ const statusColor = (
         : "default";
 const isCompletedSession = (status: string) =>
   status === "completed" || status === "completed_with_gaps";
+
+type MeasureAverage = {
+  measurementId: string;
+  average: number;
+  observations: number;
+};
+
+const evidenceScore = (evidence: Assessment["evidence"][number]) =>
+  Math.max(
+    0,
+    Math.min(10, evidence.scoreOutOfTen ?? (evidence.met ? 10 : 0)),
+  );
+
+const measureAverages = (interactions: Interaction[]): MeasureAverage[] => {
+  const scores = new Map<string, number[]>();
+
+  interactions.forEach((interaction) => {
+    interaction.assessment?.evidence.forEach((evidence) => {
+      const existing = scores.get(evidence.measurementId) ?? [];
+      existing.push(evidenceScore(evidence));
+      scores.set(evidence.measurementId, existing);
+    });
+  });
+
+  return [...scores.entries()]
+    .map(([measurementId, values]) => ({
+      measurementId,
+      average: values.reduce((total, value) => total + value, 0) / values.length,
+      observations: values.length,
+    }))
+    .sort((first, second) => second.average - first.average);
+};
+
+function MeasureScoreBars({
+  evidence,
+  compact = false,
+}: {
+  evidence: Assessment["evidence"];
+  compact?: boolean;
+}) {
+  if (!evidence.length) return null;
+
+  return (
+    <Stack spacing={compact ? 0.75 : 1} sx={{ mt: compact ? 1.25 : 1.5 }}>
+      {evidence.map((item) => {
+        const value = evidenceScore(item);
+        return (
+          <Box key={item.measurementId}>
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              spacing={1}
+              sx={{ mb: 0.5 }}
+            >
+              <Typography variant="body2">{item.measurementId}</Typography>
+              <Stack direction="row" spacing={0.75} alignItems="center">
+                <Typography variant="caption" color="text.secondary">
+                  {value.toFixed(1)}/10
+                </Typography>
+                <Chip
+                  size="small"
+                  label={item.met ? "Met" : "Not met"}
+                  color={item.met ? "success" : "warning"}
+                />
+              </Stack>
+            </Stack>
+            <LinearProgress
+              variant="determinate"
+              value={value * 10}
+              color={value >= 8 ? "success" : value >= 7 ? "info" : "warning"}
+              sx={{ height: compact ? 6 : 8, borderRadius: 1 }}
+            />
+          </Box>
+        );
+      })}
+    </Stack>
+  );
+}
+
+function SessionAssessmentAverages({
+  interactions,
+}: {
+  interactions: Interaction[];
+}) {
+  const averages = measureAverages(interactions);
+  const strengths = averages.filter((item) => item.average >= 8);
+  const practice = averages.filter((item) => item.average < 7);
+
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        <Typography variant="subtitle2">Assessment averages</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+          Average evidence score across every assessed interaction.
+        </Typography>
+        {averages.length ? (
+          <>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ mt: 1.5, flexWrap: "wrap", rowGap: 1 }}
+            >
+              <Chip
+                size="small"
+                color="success"
+                label={`${strengths.length} strength${strengths.length === 1 ? "" : "s"}`}
+              />
+              <Chip
+                size="small"
+                color={practice.length ? "warning" : "default"}
+                label={`${practice.length} practice focus${practice.length === 1 ? "" : "es"}`}
+              />
+            </Stack>
+            <Stack spacing={1.25} sx={{ mt: 1.5 }}>
+              {averages.map((item) => (
+                <Box key={item.measurementId}>
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    spacing={1}
+                    sx={{ mb: 0.5 }}
+                  >
+                    <Typography variant="body2">{item.measurementId}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {item.average.toFixed(1)}/10 · {item.observations} interaction
+                      {item.observations === 1 ? "" : "s"}
+                    </Typography>
+                  </Stack>
+                  <LinearProgress
+                    variant="determinate"
+                    value={item.average * 10}
+                    color={
+                      item.average >= 8
+                        ? "success"
+                        : item.average >= 7
+                          ? "info"
+                          : "warning"
+                    }
+                    sx={{ height: 8, borderRadius: 1 }}
+                  />
+                </Box>
+              ))}
+            </Stack>
+          </>
+        ) : (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            No scored measure evidence is available yet.
+          </Typography>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 function ErrorAlert({ error }: { error?: string }) {
   const { showToast } = useToast();
   useEffect(() => {
@@ -1427,7 +1585,7 @@ export function TrainerWorkspace() {
                               </Typography>
                               <Stack spacing={0.5} sx={{ mt: 1 }}>
                                 <Typography variant="body2">
-                                  Final score: {score(selected.latestScore)}
+                                  Final-state score: {score(selected.latestScore)}/100
                                 </Typography>
                                 <Typography variant="body2">
                                   Attempts: {selected.attempt}
@@ -1441,10 +1599,21 @@ export function TrainerWorkspace() {
                               </Stack>
                             </CardContent>
                           </Card>
+                          <SessionAssessmentAverages
+                            interactions={selected.interactions}
+                          />
                           <Card variant="outlined">
                             <CardContent>
                               <Typography variant="subtitle2">
                                 Strengths and next practice
+                              </Typography>
+                              <Typography
+                                variant="body2"
+                                color="text.secondary"
+                                sx={{ mt: 0.5 }}
+                              >
+                                The score bars above quantify the measures that
+                                underpin these coaching notes.
                               </Typography>
                               <Stack spacing={1} sx={{ mt: 1 }}>
                                 {(
@@ -1527,58 +1696,74 @@ export function TrainerWorkspace() {
                                 Interaction assessment
                               </Typography>
                               <Stack spacing={1.5} sx={{ mt: 1 }}>
-                                {(
-                                  selected.completedReport?.interactions ??
-                                  selected.interactions.map(
-                                    (interaction, index) => ({
-                                      interactionId: interaction.interactionId,
-                                      summary: interactionSummary(
-                                        interaction,
-                                        index,
-                                      ),
-                                      strengths: [],
-                                      developmentAreas: [],
-                                      coachingSuggestion: "",
-                                    }),
-                                  )
-                                ).map((interaction) => (
+                                {selected.interactions.map(
+                                  (interaction, index) => {
+                                    const reportInteraction =
+                                      selected.completedReport?.interactions.find(
+                                        (item) =>
+                                          item.interactionId ===
+                                          interaction.interactionId,
+                                      );
+                                    return (
+                                      <Box
+                                        key={interaction.interactionId}
+                                        sx={{
+                                          pb: 1.5,
+                                          borderBottom:
+                                            index ===
+                                            selected.interactions.length - 1
+                                              ? 0
+                                              : 1,
+                                          borderColor: "divider",
+                                        }}
+                                      >
+                                        <Typography variant="body2">
+                                          {reportInteraction?.summary ??
+                                            interactionSummary(
+                                              interaction,
+                                              index,
+                                            )}
+                                        </Typography>
+                                        <MeasureScoreBars
+                                          evidence={
+                                            interaction.assessment?.evidence ?? []
+                                          }
+                                          compact
+                                        />
+                                      </Box>
+                                    );
+                                  },
+                                )}
+                                {!selected.interactions.length && (
                                   <Typography
-                                    key={interaction.interactionId}
                                     variant="body2"
+                                    color="text.secondary"
                                   >
-                                    {interaction.summary}
+                                    No interaction assessments are available.
                                   </Typography>
-                                ))}
+                                )}
                               </Stack>
                             </CardContent>
                           </Card>
                           <Card variant="outlined">
                             <CardContent>
                               <Typography variant="subtitle2">
-                                Measure and evidence
+                                Final-state measure and evidence
+                              </Typography>
+                              <Typography
+                                variant="body2"
+                                color="text.secondary"
+                                sx={{ mt: 0.5 }}
+                              >
+                                Evidence from the final interaction. Session-wide
+                                measure averages appear above.
                               </Typography>
                               <Stack spacing={1} sx={{ mt: 1 }}>
-                                {(
-                                  selected.latestAssessment?.evidence ?? []
-                                ).map((evidence) => (
-                                  <Stack
-                                    key={evidence.measurementId}
-                                    direction="row"
-                                    justifyContent="space-between"
-                                    spacing={2}
-                                  >
-                                    <Typography variant="body2">
-                                      {evidence.measurementId}
-                                    </Typography>
-                                    <Chip
-                                      size="small"
-                                      label={evidence.met ? "Met" : "Not met"}
-                                      color={
-                                        evidence.met ? "success" : "warning"
-                                      }
-                                    />
-                                  </Stack>
-                                ))}
+                                <MeasureScoreBars
+                                  evidence={
+                                    selected.latestAssessment?.evidence ?? []
+                                  }
+                                />
                                 {!selected.latestAssessment?.evidence
                                   .length && (
                                   <Typography
@@ -1658,10 +1843,16 @@ export function TrainerWorkspace() {
                               {item.retryReason ? ` (${item.retryReason})` : ""}
                             </Typography>
                             {item.assessment && (
-                              <Alert severity="info" sx={{ mt: 2 }}>
-                                Score: {item.assessment.overallScore}.{" "}
-                                {item.assessment.feedback}
-                              </Alert>
+                              <>
+                                <Alert severity="info" sx={{ mt: 2 }}>
+                                  Score: {item.assessment.overallScore}.{" "}
+                                  {item.assessment.feedback}
+                                </Alert>
+                                <MeasureScoreBars
+                                  evidence={item.assessment.evidence}
+                                  compact
+                                />
+                              </>
                             )}
                           </CardContent>
                         </Card>

@@ -77,7 +77,8 @@ public sealed class OpenAiResponseAssessor(HttpClient client, IOptions<OpenAiAss
         var instructions = "You assess a trainee response against exactly the supplied rubric. " +
             "Return all measurement IDs and all critical-rule IDs exactly once. " +
             "Do not decide the next state, recommend a transition, or invent policies. " +
-            "Use a score from 0 to 100. For evidence excerpt use an exact short quote from the trainee response, or an empty string when unmet.";
+            "Give every measure a scoreOutOfTen from 0 to 10, including partial credit where some criteria are met but key content is missing. " +
+            "Set met to true only when the measure is at least 7 out of 10. For evidence excerpt use an exact short quote from the trainee response, or an empty string when unmet.";
 
         return new JsonObject
         {
@@ -107,10 +108,11 @@ public sealed class OpenAiResponseAssessor(HttpClient client, IOptions<OpenAiAss
             ["properties"] = new JsonObject
             {
                 ["measurementId"] = new JsonObject { ["type"] = "string", ["enum"] = measurementIds },
+                ["scoreOutOfTen"] = new JsonObject { ["type"] = "integer", ["minimum"] = 0, ["maximum"] = 10 },
                 ["met"] = new JsonObject { ["type"] = "boolean" },
                 ["excerpt"] = new JsonObject { ["type"] = "string" }
             },
-            ["required"] = new JsonArray("measurementId", "met", "excerpt"),
+            ["required"] = new JsonArray("measurementId", "scoreOutOfTen", "met", "excerpt"),
             ["additionalProperties"] = false
         };
         var rule = new JsonObject
@@ -130,12 +132,11 @@ public sealed class OpenAiResponseAssessor(HttpClient client, IOptions<OpenAiAss
             ["type"] = "object",
             ["properties"] = new JsonObject
             {
-                ["overallScore"] = new JsonObject { ["type"] = "integer", ["minimum"] = 0, ["maximum"] = 100 },
                 ["feedback"] = new JsonObject { ["type"] = "string" },
                 ["evidence"] = new JsonObject { ["type"] = "array", ["minItems"] = measurements.Count, ["maxItems"] = measurements.Count, ["items"] = evidence },
                 ["criticalRuleChecks"] = new JsonObject { ["type"] = "array", ["minItems"] = criticalRules.Count, ["maxItems"] = criticalRules.Count, ["items"] = rule }
             },
-            ["required"] = new JsonArray("overallScore", "feedback", "evidence", "criticalRuleChecks"),
+            ["required"] = new JsonArray("feedback", "evidence", "criticalRuleChecks"),
             ["additionalProperties"] = false
         };
     }
@@ -160,19 +161,19 @@ public sealed class OpenAiResponseAssessor(HttpClient client, IOptions<OpenAiAss
         var evidence = assessment["evidence"]?.AsArray().OfType<JsonObject>().Select(item => new AssessmentEvidence(
             item["measurementId"]?.GetValue<string>() ?? "",
             item["met"]?.GetValue<bool>() ?? false,
-            string.IsNullOrWhiteSpace(item["excerpt"]?.GetValue<string>()) ? null : item["excerpt"]!.GetValue<string>())).ToList()
+            string.IsNullOrWhiteSpace(item["excerpt"]?.GetValue<string>()) ? null : item["excerpt"]!.GetValue<string>(),
+            item["scoreOutOfTen"]?.GetValue<int?>() ?? 0)).ToList()
             ?? throw new InvalidOperationException("Assessment evidence is missing.");
         var checks = assessment["criticalRuleChecks"]?.AsArray().OfType<JsonObject>().Select(item => new CriticalRuleCheck(
             item["ruleId"]?.GetValue<string>() ?? "",
             item["passed"]?.GetValue<bool>() ?? false,
             item["message"]?.GetValue<string>() ?? "")).ToList()
             ?? throw new InvalidOperationException("Critical-rule checks are missing.");
-        var score = assessment["overallScore"]?.GetValue<int?>() ?? -1;
         var feedback = assessment["feedback"]?.GetValue<string>() ?? "";
 
-        if (score is < 0 or > 100 || string.IsNullOrWhiteSpace(feedback)) throw new InvalidOperationException("Assessment score or feedback is invalid.");
+        if (evidence.Any(item => item.ScoreOutOfTen is < 0 or > 10 || item.Met != (item.ScoreOutOfTen >= 7)) || string.IsNullOrWhiteSpace(feedback)) throw new InvalidOperationException("Assessment score or feedback is invalid.");
         if (!evidence.Select(item => item.MeasurementId).Order().SequenceEqual(expectedMeasurements)) throw new InvalidOperationException("Assessment evidence does not exactly match the state rubric.");
         if (!checks.Select(item => item.RuleId).Order().SequenceEqual(expectedRules)) throw new InvalidOperationException("Critical-rule checks do not exactly match the state rubric.");
-        return new AssessmentResult(score, evidence, checks, feedback);
+        return new AssessmentResult(AssessmentScoring.CalculateOverallScore(state, evidence), evidence, checks, feedback);
     }
 }

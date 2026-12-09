@@ -207,6 +207,95 @@ The intentional exception is a retry inside the existing session. The customer m
 
 The initial release displays reports in the application. Downloadable PDF, sharing, signed completion records, targeted gap-state retry, and timeout policy configuration can be added later if needed.
 
+## Quantified Interaction Assessment and Report Visuals
+
+The completed-session report must combine trainer-readable narrative with auditable quantitative evidence. A met or not-met value alone is insufficient for a trainer to understand relative capability across the session.
+
+### Measure Scores
+
+Each assessment measure assigned to a state returns a score from 0 to 10 in addition to its existing met value, evidence excerpt, and feedback. For example, Communication may be 8/10, Empathy 10/10, Investigation 6/10, and Policy explanation 9/10. The existing state score remains 0 to 100 and is calculated from the configured measure weights; the 0 to 10 values are the comparable measure-level scores shown to trainers.
+
+The assessment contract must record, for every measure:
+
+```text
+measurementId
+scoreOutOfTen (0 to 10)
+met
+evidence excerpt
+assessment explanation
+```
+
+The deterministic assessor must produce the same fields so reports remain structurally consistent when AI is unavailable.
+
+### Partial Credit and Scoring Anchors
+
+Assessment must distinguish a response that shows no evidence from one that shows some, but incomplete, evidence. A binary `met` value alone cannot express this difference. The AI assessor should therefore give each configured measure a score from 0 to 10, a concise explanation, and evidence from the trainee response.
+
+For example, a Communication measure may contain five observable criteria:
+
+1. Uses a professional and polite opening.
+2. Explains the issue clearly.
+3. Uses concise, customer-friendly language.
+4. Takes ownership of progressing the matter.
+5. States the next step clearly.
+
+If the trainee completes the first two, partly meets the third, and omits the final two, the assessment may be:
+
+```text
+Communication  4/10
+Met: professional opening; clear issue explanation
+Partly met: language is still somewhat vague
+Missing: ownership and a clear next step
+```
+
+The state score uses the configured measure weights. For example, Communication at 50% with a score of 4/10, and Empathy at 50% with a score of 8/10, produces a state score of 60/100. This makes partial capability visible instead of classifying the entire measure as simply met or not met.
+
+To make AI scoring consistent, the Designer should support score anchors for important measures:
+
+```text
+0/10   No observable evidence
+4/10   Partial evidence, but key content is missing
+7/10   Most requirements met, with minor gaps
+10/10  All requirements met clearly and appropriately
+```
+
+The deterministic fallback cannot make this qualitative distinction reliably. It should identify its outcome as a fallback result; OpenAI assessment can use the current state objective, configured criteria, measure weights, and trainee response to return the partial score and explanation.
+
+### Interaction Assessment Display
+
+Each interaction in Session detail and the completed report should display a compact horizontal measure-score graphic, followed by the existing evidence and explanation. For example:
+
+```text
+Interaction 3  Investigate
+Communication      8/10
+Investigation      6/10
+Empathy            9/10
+Overall score      76/100
+```
+
+The graphic uses one horizontal bar per measure. It must retain the numeric value and text label so it is readable without colour and remains useful for export or accessibility. Critical-rule results remain separate warning or success badges and must not be disguised as ordinary measure scores.
+
+### Session Performance Summary
+
+The report summary aggregates the measure scores over all assessed interactions and shows the average out of 10 for each scenario measure. Horizontal bars are preferred to a radar chart because measure names, values, and differences are easier to scan in a trainer workflow.
+
+Strengths are measures with an average score of at least 8/10. Development focus measures are below 7/10, or are unmet in two or more interactions. The report should state both the metric and the supporting interaction count, for example:
+
+```text
+Strength  Empathy  9.0/10 across 5 interactions
+Strength  Communication  8.4/10 across 5 interactions
+Next practice  Investigation  6.2/10  incomplete evidence in 2 interactions
+```
+
+The AI performance summary remains a narrative explanation, but it must be grounded in these stored scores, evidence, critical-rule checks, and interaction history. It should appear together with, not instead of, the visual summaries.
+
+### Delivery Sequence
+
+1. Extend the assessment result and OpenAI structured-output schema with `scoreOutOfTen` for each measure.
+2. Update deterministic assessment to return the same measure-score structure.
+3. Persist the scores in interaction history and calculate session measure averages.
+4. Add accessible horizontal bars to each interaction assessment, the completed-session report summary, strengths, and next-practice areas.
+
 ## AI Scenario Generation Eligibility and Plans
 
 AI scenario generation is an authoring accelerator for creating the first version of a training flow. It is not a tool for replacing an existing designer's work.
